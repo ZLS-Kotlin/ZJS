@@ -13,6 +13,7 @@ import com.zephy.zjs.internal.commands.StaticCommand
 import com.zephy.zjs.internal.engine.module.ModuleManager
 import com.zephy.zjs.internal.utils.Initializer
 import kotlinx.serialization.json.Json
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.api.ClientModInitializer
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.NativeObject
@@ -22,6 +23,7 @@ import org.zephy.zrenderlib.ZRenderLib
 import java.io.File
 import java.net.URI
 import java.net.URLConnection
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 class ZJS : ClientModInitializer {
@@ -30,10 +32,17 @@ class ZJS : ClientModInitializer {
         Initializer.initializers.forEach(Initializer::init)
         registerTextComponentBridges()
 
-        Runtime.getRuntime().addShutdownHook(Thread {
+        ClientLifecycleEvents.CLIENT_STOPPING.register { onGameStopping() }
+        Runtime.getRuntime().addShutdownHook(Thread(::onGameStopping, "$MOD_NAME Shutdown"))
+    }
+
+    private fun onGameStopping() {
+        if (!stopped.compareAndSet(false, true)) return
+        try {
             TriggerType.GAME_UNLOAD.triggerAll()
+        } finally {
             Console.close()
-        })
+        }
     }
 
     private fun registerTextComponentBridges() {
@@ -85,6 +94,8 @@ class ZJS : ClientModInitializer {
 
         internal val sounds = mutableListOf<ZSound>()
 
+        private val stopped = AtomicBoolean(false)
+
         internal val json = Json {
             useAlternativeNames = true
             ignoreUnknownKeys = true
@@ -134,7 +145,7 @@ class ZJS : ClientModInitializer {
                 ChatLib.chat("&cReloading ${MOD_NAME}...")
             }
 
-            thread {
+            thread(isDaemon = true, name = "$MOD_NAME Module Reload") {
                 ModuleManager.setup()
                 Client.getMinecraft().options.load()
 

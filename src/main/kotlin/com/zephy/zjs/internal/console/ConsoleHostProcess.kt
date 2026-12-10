@@ -14,8 +14,10 @@ import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
 import java.io.PrintWriter
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.URLClassLoader
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.io.path.Path
 import net.minecraft.resources.Identifier
@@ -35,23 +37,19 @@ import org.zephy.zkeys.ZKeys
  * sets the AWT headless property to prevent its use on the render thread. Spawning a
  * new process gives us a new main thread without GLFW.
  *
- * Each console gets its own Host/Client pair running on their own port, so there will be
- * `<number of loaders> + 1` sockets (the extra 1 is for the generic console).
  */
 object ConsoleHostProcess : Initializer {
-    private var PORT = 9002
-    private var running = true
-    private lateinit var socketOut: PrintWriter
-    private lateinit var process: Process
+    private val lock = Any()
+    private var socketOut: PrintWriter? = null
+    private var process: Process? = null
 
     // We will buffer all message that are attempted to be sent until we connect to a
     // client socket. This allows us to handle early events (e.g. errors that happen during
     // dynamic mixin application)
-    private var connected = false
     private val pendingMessages = mutableListOf<H2CMessage>()
 
     init {
-        thread { hostMain() }
+        thread(isDaemon = true, name = "${ZJS.MOD_NAME} Console Host") { hostMain() }
     }
 
     override fun init() {
@@ -76,10 +74,11 @@ object ConsoleHostProcess : Initializer {
     }
 
     private fun hostMain() {
+        val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+
         // Spawn the Client process. This remote process can be easily debugged in IntelliJ by
         // adding the Remote JVM Debug command line arguments after the class path argument, and
         // then simply placing a breakpoint anywhere in the RemoteConsoleClient class.
-
         val urlObjects = (Thread.currentThread().contextClassLoader.parent as URLClassLoader).urLs
         val urls = urlObjects
             .filter { it.protocol == "file" }
@@ -87,57 +86,57 @@ object ConsoleHostProcess : Initializer {
                 File(it.toURI()).absolutePath
             }
 
-        process = ProcessBuilder()
+        val started = ProcessBuilder()
             .directory(File("."))
             .command(
                 Path(System.getProperty("java.home"), "bin", "java").toString(),
                 ConsoleClientProcess::class.qualifiedName,
-                PORT.toString(),
+                server.localPort.toString(),
                 ProcessHandle.current().pid().toString(),
-            ).apply {
+            )
+            .redirectOutput(ProcessBuilder.Redirect.INHERIT)
+            .redirectError(ProcessBuilder.Redirect.INHERIT)
+            .apply {
                 environment()["CLASSPATH"] = urls
             }.start()
+        synchronized(lock) { process = started }
 
-        while (running) {
-            ServerSocket(PORT).accept().use { socket ->
-                socketOut = PrintWriter(socket.outputStream, true, Charsets.UTF_8)
-                val socketIn = BufferedReader(InputStreamReader(socket.inputStream, Charsets.UTF_8))
-                connected = true
+        server.use {
+            while (started.isAlive) {
+                try {
+                    server.accept().use { socket ->
+                        val out = PrintWriter(socket.outputStream, true, Charsets.UTF_8)
+                        val socketIn = BufferedReader(InputStreamReader(socket.inputStream, Charsets.UTF_8))
 
-                val initMessage = InitMessage(
-                    ZJS.MOD_VERSION,
-                    this::class.java.getResourceAsStream("/assets/${ZJS.MOD_ID}/FiraCode-Regular.otf")?.readAllBytes(),
-                )
+                        val initMessage = InitMessage(
+                            ZJS.MOD_VERSION,
+                            this::class.java.getResourceAsStream("/assets/${ZJS.MOD_ID}/FiraCode-Regular.otf")?.readAllBytes(),
+                        )
 
-                synchronized(socketOut) {
-                    socketOut.println(Json.encodeToString<H2CMessage>(initMessage))
-                    pendingMessages.forEach { socketOut.println(Json.encodeToString<H2CMessage>(it)) }
-                }
-
-                while (running) {
-                    val messageText = try {
-                        socketIn.readLine()
-                    } catch (_: Throwable) {
-                        println("Received error, reopening the connection")
-                        return@use
-                    }
-
-                    if (messageText == null) {
-                        Thread.sleep(50)
-                        continue
-                    }
-
-                    when (val message = Json.decodeFromString<C2HMessage>(messageText)) {
-                        is EvalTextMessage -> {
-                            val result = JSLoader.eval(message.string) ?: continue
-                            trySendMessage(EvalResultMessage(message.id, result))
+                        synchronized(lock) {
+                            out.println(Json.encodeToString<H2CMessage>(initMessage))
+                            pendingMessages.forEach { out.println(Json.encodeToString(it)) }
+                            pendingMessages.clear()
+                            socketOut = out
                         }
-                        ReloadZJSMessage -> Client.scheduleTask { ZJS.reloadModules() }
+
+                        while (true) {
+                            val messageText = socketIn.readLine() ?: break
+                            when (val message = Json.decodeFromString<C2HMessage>(messageText)) {
+                                is EvalTextMessage -> {
+                                    val result = JSLoader.eval(message.string) ?: continue
+                                    trySendMessage(EvalResultMessage(message.id, result))
+                                }
+                                ReloadZJSMessage -> Client.scheduleTask { ZJS.reloadModules() }
+                            }
+                        }
                     }
+                } catch (e: Throwable) {
+                    println("${ZJS.MOD_NAME} console connection lost: $e")
+                } finally {
+                    synchronized(lock) { socketOut = null }
                 }
             }
-
-            connected = false
         }
     }
 
@@ -162,17 +161,29 @@ object ConsoleHostProcess : Initializer {
     fun show() = trySendMessage(OpenMessage)
 
     fun close() {
-        trySendMessage(TerminateMessage)
-        process.destroy()
+        val proc = synchronized(lock) {
+            socketOut?.println(Json.encodeToString<H2CMessage>(TerminateMessage))
+            process
+        } ?: return
+
+        try {
+            if (!proc.waitFor(1, TimeUnit.SECONDS)) {
+                proc.destroyForcibly()
+            }
+        } catch (_: InterruptedException) {
+            proc.destroyForcibly()
+            Thread.currentThread().interrupt()
+        }
     }
 
     private fun trySendMessage(message: H2CMessage) {
-        if (connected) {
-            synchronized(socketOut) {
-                socketOut.println(Json.encodeToString(message))
+        synchronized(lock) {
+            val out = socketOut
+            if (out != null) {
+                out.println(Json.encodeToString(message))
+            } else {
+                pendingMessages.add(message)
             }
-        } else {
-            pendingMessages.add(message)
         }
     }
 }

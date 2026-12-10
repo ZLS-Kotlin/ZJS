@@ -17,7 +17,7 @@ class WrappedThread(private val task: Runnable) {
                 Context.exit()
             }
         }
-        thread.isDaemon = false
+        thread.isDaemon = true
         thread.start()
     }
 

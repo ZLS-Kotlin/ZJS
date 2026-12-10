@@ -87,10 +87,12 @@ public abstract class MinecraftMixin {
         )
     )
     private void injectRun(CallbackInfo ci) {
-        new Thread(() -> {
+        Thread loader = new Thread(() -> {
             ModuleManager.INSTANCE.entryPass();
             TriggerType.GAME_LOAD.triggerAll();
-        }).start();
+        }, "ZJS Module Loader");
+        loader.setDaemon(true);
+        loader.start();
     }
 
     @Inject(

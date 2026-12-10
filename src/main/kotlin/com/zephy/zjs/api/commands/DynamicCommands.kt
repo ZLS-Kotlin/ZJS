@@ -92,6 +92,7 @@ import net.minecraft.server.level.ServerLevel
 
 //#if MC<26.4
 //$$import net.minecraft.commands.SharedSuggestionProvider as SuggestionContext
+//#else
 import net.minecraft.commands.suggestions.SuggestionContext
 import com.zephy.zjs.internal.mixins.commands.CommandBoxAccessor
 //#endif

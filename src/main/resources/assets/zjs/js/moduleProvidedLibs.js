@@ -124,6 +124,7 @@
     loadClass("org.zephy.zcore.ZCore", "ZCoreKt");
     loadClass("org.zephy.zcore.ItemUtils", "ZItemUtils");
     loadClass("org.zephy.zcore.TextUtils", "ZTextUtils");
+    loadClass("org.zephy.zcore.FormatUtils", "ZFormatUtils");
     loadClass("org.zephy.zcore.LRUCacheMap", "ZLRUCacheMap");
 
     loadClass("org.zephy.znbt.ZNBT");

@@ -331,6 +331,40 @@ object JSLoader {
     private class ZRequire(
         moduleProvider: ModuleScriptProvider,
     ) : Require(Context.getContext(), moduleScope, moduleProvider, null, null, false) {
-        fun loadZModule(cachedName: String, uri: URI): Scriptable = getExportedModuleInterface(Context.getContext(), cachedName, uri, null, false)
+        private val modulesDir = ZJS.MODULES_FOLDER.canonicalFile
+        private val modulesBaseUri = modulesDir.toURI()
+
+        fun loadZModule(cachedName: String, uri: URI): Scriptable =
+            getExportedModuleInterface(Context.getContext(), cachedName, uri, modulesBaseUri, false)
+
+        override fun getExportedModuleInterface(
+            cx: Context,
+            id: String,
+            uri: URI?,
+            base: URI?,
+            isMain: Boolean,
+        ): Scriptable {
+            val resolved = resolveCanonicalFile(id, uri)
+            if (resolved != null) {
+                val canonicalUri = resolved.toURI()
+                return super.getExportedModuleInterface(cx, canonicalUri.toString(), canonicalUri, modulesBaseUri, isMain)
+            }
+            return super.getExportedModuleInterface(cx, id, uri, base, isMain)
+        }
+
+        private fun resolveCanonicalFile(id: String, uri: URI?): File? {
+            val candidate = if (uri != null && uri.scheme == "file") {
+                runCatching { File(uri) }.getOrNull() ?: return null
+            } else {
+                File(modulesDir, id)
+            }
+            val file = when {
+                candidate.isFile -> candidate
+                File("${candidate.path}.js").isFile -> File("${candidate.path}.js")
+                candidate.isDirectory && File(candidate, "index.js").isFile -> File(candidate, "index.js")
+                else -> return null
+            }
+            return file.canonicalFile
+        }
     }
 }

@@ -15,6 +15,9 @@ class CommandTrigger(method: Any) : Trigger(method, TriggerType.COMMAND) {
         callMethod(args)
     }
 
+    override fun describeForError(): String =
+        if (::commandName.isInitialized) "command /$commandName" else super.describeForError()
+
     /**
      * Sets the tab completion options for the command.
      * This method must be used before setting the command name, otherwise, the tab completions will not be set.

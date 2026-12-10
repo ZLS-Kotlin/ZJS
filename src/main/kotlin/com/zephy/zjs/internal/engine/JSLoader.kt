@@ -207,7 +207,7 @@ object JSLoader {
             require(method is Callable) { "Need to pass actual function to the register function, not the name!" }
             invoke(method, args)
         } catch (e: Throwable) {
-            e.printTraceToConsole()
+            e.printTraceToConsole(trigger.errorContext())
             removeTrigger(trigger)
         }
     }

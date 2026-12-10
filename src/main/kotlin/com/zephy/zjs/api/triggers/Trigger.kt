@@ -2,12 +2,15 @@ package com.zephy.zjs.api.triggers
 
 import com.zephy.zjs.ZJS
 import com.zephy.zjs.internal.engine.JSLoader
+import com.zephy.zjs.internal.engine.JSStackTraces
 
 abstract class Trigger protected constructor(
     var method: Any,
     var type: ITriggerType,
 ) : Comparable<Trigger> {
     private var priority: Priority = Priority.NORMAL
+
+    internal val registeredAt: String? = JSStackTraces.currentLocation()
 
     var isRegistered = false
         private set
@@ -65,6 +68,11 @@ abstract class Trigger protected constructor(
     }
 
     internal abstract fun trigger(args: Array<out Any?>)
+
+    internal open fun describeForError(): String = "${type.name.lowercase()} trigger"
+
+    internal fun errorContext(): String =
+        describeForError() + (registeredAt?.let { " (registered at $it)" } ?: "")
 
     override fun compareTo(other: Trigger): Int {
         val ordCmp = priority.ordinal - other.priority.ordinal

@@ -1,6 +1,7 @@
 package com.zephy.zjs.engine
 
 import com.zephy.zjs.internal.console.ConsoleHostProcess
+import com.zephy.zjs.internal.engine.JSStackTraces
 import kotlinx.serialization.Serializable
 import org.mozilla.javascript.WrappedException
 import java.awt.Color
@@ -37,9 +38,24 @@ fun Any.printToConsole(logType: LogType = LogType.INFO) {
     Console.println(this, logType)
 }
 
-fun Throwable.printTraceToConsole(): Unit = if (this is WrappedException) {
-    wrappedException.printTraceToConsole()
-} else {
-    this.printStackTrace()
-    Console.printStackTrace(this)
+@JvmOverloads
+fun Throwable.printTraceToConsole(context: String? = null) {
+    val jsSummary = try {
+        JSStackTraces.describe(this, context)
+    } catch (e: Throwable) {
+        null
+    }
+
+    var error: Throwable = this
+    while (error is WrappedException && error.wrappedException != null) {
+        error = error.wrappedException
+    }
+
+    error.printStackTrace()
+    Console.printStackTrace(error)
+
+    if (jsSummary != null) {
+        System.err.println(jsSummary)
+        Console.println(jsSummary, LogType.ERROR)
+    }
 }

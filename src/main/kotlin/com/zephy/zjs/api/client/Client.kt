@@ -3,6 +3,8 @@ package com.zephy.zjs.api.client
 import com.zephy.zjs.api.inventory.ZSlot
 import org.zephy.zcore.TextComponent
 import org.zephy.zcore.ZCore
+import com.zephy.zjs.engine.printTraceToConsole
+import com.zephy.zjs.internal.engine.JSStackTraces
 import com.zephy.zjs.api.world.World
 import com.zephy.zjs.internal.mixins.ChatScreenAccessor
 import com.zephy.zjs.internal.mixins.AbstractContainerScreenAccessor
@@ -72,7 +74,14 @@ object Client {
     @JvmStatic
     @JvmOverloads
     fun scheduleTask(delay: Int = 0, callback: () -> Unit) {
-        ZCore.scheduleTask(delay, callback)
+        val scheduledAt = JSStackTraces.currentLocation()
+        ZCore.scheduleTask(delay) {
+            try {
+                callback()
+            } catch (e: Throwable) {
+                e.printTraceToConsole("Client.scheduleTask callback" + (scheduledAt?.let { " (scheduled at $it)" } ?: ""))
+            }
+        }
     }
 
     fun <T> synchronizedTask(task: () -> T): T = ZCore.synchronizedTask(task)

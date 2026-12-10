@@ -1,6 +1,7 @@
 package com.zephy.zjs.internal.mixins;
 
 import com.zephy.zjs.api.triggers.TriggerType;
+import com.zephy.zjs.internal.engine.JSLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +27,7 @@ abstract class DrawContextMixin {
         int seed,
         CallbackInfo callback
     ) {
-        if (itemStack.isEmpty()) return;
+        if (itemStack.isEmpty() || !JSLoader.hasTriggers(TriggerType.PRE_RENDER_ITEM)) return;
         TriggerType.PRE_RENDER_ITEM.triggerAll(
             (GuiGraphicsExtractor)(Object)this,
             itemStack,
@@ -48,9 +49,9 @@ abstract class DrawContextMixin {
         int seed,
         CallbackInfo callback
     ) {
-        if (itemStack.isEmpty()) return;
+        if (itemStack.isEmpty() || !JSLoader.hasTriggers(TriggerType.POST_RENDER_ITEM)) return;
         TriggerType.POST_RENDER_ITEM.triggerAll(
-            this,
+            (GuiGraphicsExtractor)(Object)this,
             itemStack,
             x,
             y

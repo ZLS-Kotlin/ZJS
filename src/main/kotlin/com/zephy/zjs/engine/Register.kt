@@ -404,6 +404,42 @@ object Register {
     fun registerPostRenderGui(method: Any): Trigger = RegularTrigger(method, TriggerType.POST_RENDER_GUI)
 
     /**
+     * Registers a new trigger that runs before an item is drawn in a GUI.
+     *
+     * Passes through four arguments:
+     * - The [net.minecraft.client.gui.GuiGraphicsExtractor]
+     * - The [net.minecraft.world.item.ItemStack]
+     * - The x position
+     * - The y position
+     *
+     * Available modifications:
+     * - [Trigger.setPriority] Sets the priority
+     *
+     * @param method The method to call when the event is fired
+     * @return The trigger for additional modification
+     */
+    @JvmStatic
+    fun registerPreRenderItem(method: Any): Trigger = RegularTrigger(method, TriggerType.PRE_RENDER_ITEM)
+
+    /**
+     * Registers a new trigger that runs after an item is drawn in a GUI.
+     *
+     * Passes through four arguments:
+     * - The [net.minecraft.client.gui.GuiGraphicsExtractor]
+     * - The [net.minecraft.world.item.ItemStack]
+     * - The x position
+     * - The y position
+     *
+     * Available modifications:
+     * - [Trigger.setPriority] Sets the priority
+     *
+     * @param method The method to call when the event is fired
+     * @return The trigger for additional modification
+     */
+    @JvmStatic
+    fun registerPostRenderItem(method: Any): Trigger = RegularTrigger(method, TriggerType.POST_RENDER_ITEM)
+
+    /**
      * Registers a new trigger that runs whenever a block entity is rendered
      *
      * Passes through three arguments:

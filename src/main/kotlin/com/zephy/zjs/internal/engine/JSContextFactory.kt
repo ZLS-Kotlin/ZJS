@@ -10,22 +10,24 @@ import java.net.URLClassLoader
 
 object JSContextFactory : ContextFactory() {
     private val classLoader = ModifiedURLClassLoader()
+    private val sharedWrapFactory = WrapFactory().apply {
+        isJavaPrimitiveWrap = false
+    }
     var optimize = true
+
+    init {
+        initApplicationClassLoader(classLoader)
+    }
 
     fun addAllURLs(urls: List<URL>) = classLoader.addAllURLs(urls)
 
     override fun onContextCreated(cx: Context) {
         super.onContextCreated(cx)
 
-        cx.applicationClassLoader = classLoader
         cx.optimizationLevel = if (optimize) 9 else 0
         cx.languageVersion = Context.VERSION_ES6
         cx.errorReporter = JSErrorReporter
-
-        cx.wrapFactory = WrapFactory().apply {
-            isJavaPrimitiveWrap = false
-        }
-
+        cx.wrapFactory = sharedWrapFactory
         cx.javaObjectMappingProvider = ZJavaObjectMappingProvider
     }
 

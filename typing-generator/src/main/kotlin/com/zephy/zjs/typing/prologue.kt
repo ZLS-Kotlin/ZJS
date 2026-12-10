@@ -263,6 +263,8 @@ val prologue = """
       postRenderWorld(partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
       preRenderGui(mouseX: number, mouseY: number, screen: net.minecraft.client.gui.screen.Screen, partialTicks: number, drawContext: net.minecraft.client.gui.DrawContext): com.zephy.zjs.api.triggers.Trigger;
       postRenderGui(mouseX: number, mouseY: number, screen: net.minecraft.client.gui.screen.Screen, partialTicks: number, drawContext: net.minecraft.client.gui.DrawContext): com.zephy.zjs.api.triggers.Trigger;
+      preRenderItem(drawContext: net.minecraft.client.gui.GuiGraphicsExtractor, itemStack: net.minecraft.world.item.ItemStack, x: number, y: number): com.zephy.zjs.api.triggers.Trigger;
+      postRenderItem(drawContext: net.minecraft.client.gui.GuiGraphicsExtractor, itemStack: net.minecraft.world.item.ItemStack, x: number, y: number): com.zephy.zjs.api.triggers.Trigger;
       renderBlockHighlight(position: BlockPos, event: CancellableEvent): com.zephy.zjs.api.triggers.EventTrigger;
       renderBlockEntity(blockEntity: BlockEntity, partialTicks: number, event: CancellableEvent): com.zephy.zjs.api.triggers.RenderBlockEntityTrigger;
       renderEntity(entity: Entity, partialTicks: number, event: CancellableEvent): com.zephy.zjs.api.triggers.RenderEntityTrigger;

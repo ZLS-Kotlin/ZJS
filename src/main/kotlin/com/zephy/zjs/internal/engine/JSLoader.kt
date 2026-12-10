@@ -129,8 +129,18 @@ object JSLoader {
         }
     }
 
+    @JvmStatic
+    fun hasTriggers(type: ITriggerType): Boolean {
+        val list = triggers[type]
+        return list != null && list.isNotEmpty()
+    }
+
     fun exec(type: ITriggerType, args: Array<out Any?>) {
-        triggers[type]?.forEach { it.trigger(args) }
+        val list = triggers[type] ?: return
+        if (list.isEmpty()) return
+        wrapInContext {
+            list.forEach { it.trigger(args) }
+        }
     }
 
     fun addTrigger(trigger: Trigger) {

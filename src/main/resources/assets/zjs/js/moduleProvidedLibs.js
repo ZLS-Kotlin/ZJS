@@ -122,7 +122,20 @@
     loadClass("org.zephy.zrenderlib.ZRenderLib");
 
     loadClass("org.zephy.zcore.ZCore", "ZCoreKt");
-    loadClass("org.zephy.zcore.ItemUtils", "ZItemUtils");
+    (function () {
+        const ItemUtils = Java.class("org.zephy.zcore.ItemUtils");
+        const toJS = Java.class("com.zephy.zjs.internal.engine.JSValues").toJS;
+        const ZItemUtils = {};
+        for (const key in ItemUtils)
+            ZItemUtils[key] = ItemUtils[key];
+        ["getItemStackNBTObject", "convertNBTToNBTObject", "getValueOfNBTTag", "getReadableNBTDump"].forEach(name => {
+            const method = ItemUtils[name];
+            ZItemUtils[name] = function () {
+                return toJS(method.apply(ItemUtils, arguments));
+            };
+        });
+        global.ZItemUtils = ZItemUtils;
+    })();
     loadClass("org.zephy.zcore.TextUtils", "ZTextUtils");
     loadClass("org.zephy.zcore.FormatUtils", "ZFormatUtils");
     loadClass("org.zephy.zcore.LRUCacheMap", "ZLRUCacheMap");

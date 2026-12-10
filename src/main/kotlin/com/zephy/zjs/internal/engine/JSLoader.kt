@@ -7,6 +7,7 @@ import com.zephy.zjs.engine.LogType
 import com.zephy.zjs.engine.MixinCallback
 import com.zephy.zjs.engine.printToConsole
 import com.zephy.zjs.engine.printTraceToConsole
+import com.zephy.zjs.internal.JsonStringifyGuard
 import com.zephy.zjs.internal.engine.module.Module
 import com.zephy.zjs.internal.launch.IInjector
 import com.zephy.zjs.internal.launch.Mixin
@@ -72,6 +73,8 @@ object JSLoader {
         require = ZRequire(moduleProvider)
         require.install(moduleScope)
         require.install(evalScope)
+        JsonStringifyGuard.install(moduleScope)
+        JsonStringifyGuard.install(evalScope)
         Context.exit()
 
         mixinLibsLoaded = false

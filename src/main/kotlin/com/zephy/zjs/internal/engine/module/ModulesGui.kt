@@ -16,9 +16,13 @@ object ModulesGui : Screen(literal("Modules")) {
         var scroll = 0f
     }
 
-    override fun extractRenderState(
-        drawContext: GuiGraphicsExtractor,
-        mouseX: Int, mouseY: Int, deltaTicks: Float) {
+    //#if MC<26.4
+    //$$override fun extractRenderState(
+    //$$    drawContext: GuiGraphicsExtractor,
+    //$$    mouseX: Int, mouseY: Int, deltaTicks: Float) {
+    //#else
+    override fun extractRenderState(drawContext: GuiGraphicsExtractor) {
+    //#endif
         drawContext.pose().pushMatrix()
 
         drawContext.fill(0, 0, drawContext.guiWidth(), drawContext.guiHeight(), 0x50000000)

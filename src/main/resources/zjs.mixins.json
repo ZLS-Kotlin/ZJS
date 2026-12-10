@@ -27,8 +27,11 @@
         "OptionsAccessor",
         "OptionsMixin",
         "RenderTickCounterMixin",
-        "commands.ClientSuggestionProviderMixin",
         "commands.ClientPacketListenerMixin",
+        "commands.ClientSuggestionProviderMixin",
+        //#if MC>=26.4
+        "commands.CommandBoxAccessor",
+        //#endif
         "sound.SoundAccessor",
         "sound.SoundManagerAccessor",
         "sound.SoundEngineAccessor",

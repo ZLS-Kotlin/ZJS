@@ -61,12 +61,20 @@ object ClientListener : Initializer {
             HudRenderLayer.SLEEP.toMC(),
             Identifier.fromNamespaceAndPath(ZJS.MOD_ID, "screen_overlay"))
         {
-            drawContext: GuiGraphicsExtractor,
-            tickCounter: DeltaTracker ->
+            //#if MC<26.4
+            //$$drawContext: GuiGraphicsExtractor,
+            //$$tickCounter: DeltaTracker ->
+            //#else
+            drawContext: GuiGraphicsExtractor ->
+            //#endif
             // Don't render if a screen is open, calls trigger twice otherwise
             if (Client.currentGui.get() != null) return@attachElementAfter
 
-            val partialTicks = tickCounter.gameTimeDeltaTicks
+            //#if MC<26.4
+            //$$val partialTicks = tickCounter.gameTimeDeltaTicks
+            //#else
+            val partialTicks = drawContext.deltaTracker().gameTimeDeltaTicks
+            //#endif
             RenderUtils.withMatrix(UMatrixStack(drawContext.pose()).toMC(), partialTicks) {
                 TriggerType.RENDER_SCREEN_OVERLAY.triggerAll(drawContext, partialTicks)
             }
@@ -77,12 +85,20 @@ object ClientListener : Initializer {
             HudRenderLayer.SUBTITLES.toMC(),
             Identifier.fromNamespaceAndPath(ZJS.MOD_ID, "hideable_screen_overlay"))
         {
-            drawContext: GuiGraphicsExtractor,
-            tickCounter: DeltaTracker ->
+            //#if MC<26.4
+            //$$drawContext: GuiGraphicsExtractor,
+            //$$tickCounter: DeltaTracker ->
+            //#else
+            drawContext: GuiGraphicsExtractor ->
+            //#endif
             // Don't render if a screen is open, calls trigger twice otherwise
             if (Client.currentGui.get() != null) return@attachElementAfter
 
-            val partialTicks = tickCounter.gameTimeDeltaTicks
+            //#if MC<26.4
+            //$$val partialTicks = tickCounter.gameTimeDeltaTicks
+            //#else
+            val partialTicks = drawContext.deltaTracker().gameTimeDeltaTicks
+            //#endif
             RenderUtils.withMatrix(UMatrixStack(drawContext.pose()).toMC(), partialTicks) {
                 TriggerType.RENDER_HIDEABLE_SCREEN_OVERLAY.triggerAll(drawContext, partialTicks)
             }
@@ -96,14 +112,28 @@ object ClientListener : Initializer {
             }
 
             // Only ran while a screen is open (e.g. inventory, chat, etc.)
-            ScreenEvents.beforeExtract(screen).register { _, drawContext, mouseX, mouseY, partialTicks ->
+            //#if MC<26.4
+            //$$ScreenEvents.beforeExtract(screen).register { _, drawContext, mouseX, mouseY, partialTicks ->
+            //#else
+            ScreenEvents.beforeExtract(screen).register { _, drawContext ->
+                val mouseX = drawContext.mouseX()
+                val mouseY = drawContext.mouseY()
+                val partialTicks = drawContext.partialTicks()
+            //#endif
                 RenderUtils.withMatrix(UMatrixStack(drawContext.pose()).toMC(), partialTicks) {
                     TriggerType.PRE_RENDER_GUI.triggerAll(drawContext, mouseX, mouseY, screen, partialTicks)
                 }
             }
 
             // Only ran while a screen is open (e.g. inventory, chat, etc.)
-            ScreenEvents.afterExtract(screen).register { _, drawContext, mouseX, mouseY, partialTicks ->
+            //#if MC<26.4
+            //$$ScreenEvents.afterExtract(screen).register { _, drawContext, mouseX, mouseY, partialTicks ->
+            //#else
+            ScreenEvents.afterExtract(screen).register { _, drawContext ->
+                val mouseX = drawContext.mouseX()
+                val mouseY = drawContext.mouseY()
+                val partialTicks = drawContext.partialTicks()
+            //#endif
                 RenderUtils.withMatrix(UMatrixStack(drawContext.pose()).toMC(), partialTicks) {
                     TriggerType.POST_RENDER_GUI.triggerAll(drawContext, mouseX, mouseY, screen, partialTicks, )
 

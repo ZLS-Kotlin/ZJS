@@ -9,23 +9,28 @@ import com.mojang.brigadier.context.CommandContext
 import com.zephy.zjs.internal.engine.ZEvents
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
-import net.minecraft.commands.SharedSuggestionProvider
+
+//#if MC<26.4
+//$$import net.minecraft.commands.SharedSuggestionProvider as SuggestionContext
+//#else
+import net.minecraft.commands.suggestions.SuggestionContext
+//#endif
 
 abstract class CommandCollection : Initializer {
     private val allCommands = mutableSetOf<Command>()
 
-    private var clientDispatcher: CommandDispatcher<SharedSuggestionProvider>? = null
-    private var networkDispatcher: CommandDispatcher<SharedSuggestionProvider>? = null
+    private var clientDispatcher: CommandDispatcher<SuggestionContext>? = null
+    private var networkDispatcher: CommandDispatcher<SuggestionContext>? = null
 
     @Suppress("UNCHECKED_CAST")
     override fun init() {
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
-            clientDispatcher = dispatcher as CommandDispatcher<SharedSuggestionProvider>
+            clientDispatcher = dispatcher as CommandDispatcher<SuggestionContext>
             allCommands.forEach { it.registerImpl(dispatcher) }
         }
 
         ZEvents.NETWORK_COMMAND_DISPATCHER_REGISTER.register { dispatcher ->
-            networkDispatcher = dispatcher as CommandDispatcher<SharedSuggestionProvider>
+            networkDispatcher = dispatcher as CommandDispatcher<SuggestionContext>
             allCommands.forEach { it.registerImpl(dispatcher) }
         }
 

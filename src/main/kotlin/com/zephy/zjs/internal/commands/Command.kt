@@ -6,15 +6,20 @@ import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.ArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
-import net.minecraft.commands.SharedSuggestionProvider
+
+//#if MC<26.4
+//$$import net.minecraft.commands.SharedSuggestionProvider as SuggestionContext
+//#else
+import net.minecraft.commands.suggestions.SuggestionContext
+//#endif
 
 interface Command {
     val overrideExisting: Boolean
     val name: String
 
-    fun registerImpl(dispatcher: CommandDispatcher<SharedSuggestionProvider>)
+    fun registerImpl(dispatcher: CommandDispatcher<SuggestionContext>)
 
-    fun unregisterImpl(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
+    fun unregisterImpl(dispatcher: CommandDispatcher<SuggestionContext>) {
         dispatcher.root.asMixin<CommandNodeAccessor>().apply {
             childNodes.remove(name)
             literals.remove(name)
@@ -22,6 +27,6 @@ interface Command {
     }
 }
 
-fun literal(name: String) = LiteralArgumentBuilder.literal<SharedSuggestionProvider>(name)
+fun literal(name: String) = LiteralArgumentBuilder.literal<SuggestionContext>(name)
 
-fun <T> argument(name: String, argument: ArgumentType<T>) = RequiredArgumentBuilder.argument<SharedSuggestionProvider, T>(name, argument)
+fun <T> argument(name: String, argument: ArgumentType<T>) = RequiredArgumentBuilder.argument<SuggestionContext, T>(name, argument)

@@ -77,10 +77,12 @@ public abstract class LevelRendererMixin {
         //$$Matrix4fc modelViewMatrix,
         //#endif
         GpuBufferSlice fogBuffer,
-        Vector4f fogColor,
+        //#if MC<26.4
+        //$$Vector4f fogColor,
+        //#endif
         boolean renderSky,
-        //#if MC>=26.3
-        boolean consistentDepthRequired,
+        //#if MC>=26.3 && MC<26.4
+        //$$boolean consistentDepthRequired,
         //#endif
         //#if MC>=26.1 && MC<26.2
         //$$ChunkSectionsToRender chunkSectionsToRender,
@@ -137,10 +139,12 @@ public abstract class LevelRendererMixin {
         //$$Matrix4fc modelViewMatrix,
         //#endif
         GpuBufferSlice terrainFog,
-        Vector4f fogColor,
+        //#if MC<26.4
+        //$$Vector4f fogColor,
+        //#endif
         boolean shouldRenderSky,
-        //#if MC>=26.3
-        boolean consistentDepthRequired,
+        //#if MC>=26.3 && MC<26.4
+        //$$boolean consistentDepthRequired,
         //#endif
         //#endif
         CallbackInfo ci

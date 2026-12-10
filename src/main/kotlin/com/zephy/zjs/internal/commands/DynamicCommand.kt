@@ -14,11 +14,16 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.tree.CommandNode
 import com.mojang.brigadier.tree.LiteralCommandNode
-import net.minecraft.commands.SharedSuggestionProvider
 import org.mozilla.javascript.Function
 import org.mozilla.javascript.NativeObject
 import org.mozilla.javascript.ScriptableObject
 import java.util.concurrent.CompletableFuture
+
+//#if MC<26.4
+//$$import net.minecraft.commands.SharedSuggestionProvider as SuggestionContext
+//#else
+import net.minecraft.commands.suggestions.SuggestionContext
+//#endif
 
 object DynamicCommand {
     sealed class Node(val parent: Node?) {
@@ -26,12 +31,12 @@ object DynamicCommand {
         var suggestionProvider: Function? = null
         var hasRedirect = false
         val children = mutableListOf<Node>()
-        var builder: ArgumentBuilder<SharedSuggestionProvider, *>? = null
+        var builder: ArgumentBuilder<SuggestionContext, *>? = null
 
         open class Literal(parent: Node?, val name: String) : Node(parent)
 
         class Root(name: String) : Literal(null, name), RootCommand {
-            var commandNode: LiteralCommandNode<SharedSuggestionProvider>? = null
+            var commandNode: LiteralCommandNode<SuggestionContext>? = null
 
             override fun register() {
                 DynamicCommands.register(CommandImpl(this))
@@ -42,9 +47,9 @@ object DynamicCommand {
 
         class Redirect(parent: Node?, val target: Root) : Node(parent)
 
-        class RedirectToCommandNode(parent: Node?, val target: CommandNode<SharedSuggestionProvider>) : Node(parent)
+        class RedirectToCommandNode(parent: Node?, val target: CommandNode<SuggestionContext>) : Node(parent)
 
-        fun initialize(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
+        fun initialize(dispatcher: CommandDispatcher<SuggestionContext>) {
             if (this is Redirect) {
                 check(method == null)
                 check(children.isEmpty())
@@ -79,7 +84,7 @@ object DynamicCommand {
 
             if (this is Argument && suggestionProvider != null) {
                 @Suppress("UNCHECKED_CAST")
-                (builder as RequiredArgumentBuilder<SharedSuggestionProvider, *>).suggests { ctx, suggestionsBuilder ->
+                (builder as RequiredArgumentBuilder<SuggestionContext, *>).suggests { ctx, suggestionsBuilder ->
                     JSLoader.invoke(suggestionProvider!!, arrayOf(ctx, suggestionsBuilder)) as CompletableFuture<Suggestions>
                 }
             }
@@ -116,9 +121,9 @@ object DynamicCommand {
         override val overrideExisting = true
         override val name = node.name
 
-        override fun registerImpl(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
+        override fun registerImpl(dispatcher: CommandDispatcher<SuggestionContext>) {
             node.initialize(dispatcher)
-            val builder = node.builder!! as LiteralArgumentBuilder<SharedSuggestionProvider>
+            val builder = node.builder!! as LiteralArgumentBuilder<SuggestionContext>
             node.commandNode = dispatcher.register(builder)
         }
     }

@@ -99,7 +99,11 @@ class ZSound(private val config: NativeObject) {
         )
 
         if (isCustom) {
-            soundManagerAccessor.registry[identifier] = WeighedSoundEvents(identifier, null).apply {
+            //#if MC<26.4
+            //$$soundManagerAccessor.registry[identifier] = WeighedSoundEvents(identifier, null).apply {
+            //#else
+            soundManagerAccessor.registry[identifier] = WeighedSoundEvents(null).apply {
+            //#endif
                 addSound(sound)
             }
         }

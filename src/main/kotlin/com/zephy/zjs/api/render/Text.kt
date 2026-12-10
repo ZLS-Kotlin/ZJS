@@ -236,7 +236,11 @@ class Text {
                         .getTextRenderer()
                         .splitter
                         .splitLines(line, maxWidth, Style.EMPTY)
-                        .map { it.string },
+                        //#if MC<26.4
+                        //$$.map { it.string },
+                        //#else
+                        .map { it.getString(Int.MAX_VALUE) },
+                        //#endif
                 )
             } else {
                 lines.add(line)

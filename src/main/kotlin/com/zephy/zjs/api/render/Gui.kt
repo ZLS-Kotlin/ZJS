@@ -370,7 +370,11 @@ class Gui @JvmOverloads constructor(
         buttons.clear()
     }
 
-    fun getButtonVisibility(buttonId: Int): Boolean = buttons[buttonId]?.visible ?: false
+    //#if MC<26.4
+    //$$fun getButtonVisibility(buttonId: Int): Boolean = buttons[buttonId]?.visible ?: false
+    //#else
+    fun getButtonVisibility(buttonId: Int): Boolean = buttons[buttonId]?.isVisible ?: false
+    //#endif
 
     /**
      * Sets the visibility of a button
@@ -380,7 +384,11 @@ class Gui @JvmOverloads constructor(
      * @return the Gui for method chaining
      */
     fun setButtonVisibility(buttonId: Int, visible: Boolean) = apply {
-        buttons[buttonId]?.visible = visible
+        //#if MC<26.4
+        //$$buttons[buttonId]?.visible = visible
+        //#else
+        buttons[buttonId]?.setVisible(visible)
+        //#endif
     }
 
     fun getButtonEnabled(buttonId: Int): Boolean = buttons[buttonId]?.active ?: false

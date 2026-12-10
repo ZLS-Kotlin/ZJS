@@ -34,7 +34,6 @@ import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import com.mojang.brigadier.tree.CommandNode
 import net.minecraft.world.level.block.state.pattern.BlockInWorld
-import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.commands.arguments.selector.EntitySelector
 import net.minecraft.commands.arguments.AngleArgument
 import net.minecraft.commands.arguments.AngleArgument.SingleAngle
@@ -89,6 +88,12 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.commands.arguments.TeamColorArgument
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
+//#endif
+
+//#if MC<26.4
+//$$import net.minecraft.commands.SharedSuggestionProvider as SuggestionContext
+import net.minecraft.commands.suggestions.SuggestionContext
+import com.zephy.zjs.internal.mixins.commands.CommandBoxAccessor
 //#endif
 
 /**
@@ -249,7 +254,7 @@ object DynamicCommands : CommandCollection() {
     }
 
     @JvmStatic
-    fun redirect(node: CommandNode<SharedSuggestionProvider>) {
+    fun redirect(node: CommandNode<SuggestionContext>) {
         requireNotNull(currentNode) { "Call to Commands.redirect() outside of Commands.buildCommand()" }
         require(!currentNode!!.hasRedirect) { "Duplicate call to Commands.redirect()" }
         currentNode!!.children.add(DynamicCommand.Node.RedirectToCommandNode(currentNode, node))
@@ -282,7 +287,11 @@ object DynamicCommands : CommandCollection() {
      * to, for example, redirect to just `/advancement` instead of `/`.
      */
     @JvmStatic
-    fun getDispatcherRoot() = Client.getConnection()?.commands?.root
+    //#if MC<26.4
+    //$$fun getDispatcherRoot() = Client.getConnection()?.commands?.root
+    //#else
+    fun getDispatcherRoot() = Client.getConnection()?.commandSuggestions()?.asMixin<CommandBoxAccessor<SuggestionContext>>()?.dispatcher?.root
+    //#endif
 
     /////////////////////////
     // Brigadier Arg Types //
@@ -363,10 +372,13 @@ object DynamicCommands : CommandCollection() {
     fun blockPredicate(): ArgumentType<BlockPredicateWrapper> {
         //#if MC<26.3
         //$$val registryAccess = Commands.createValidationContext(VanillaRegistries.createLookup())
+        //$$val predicate = BlockPredicateArgument.blockPredicate(registryAccess)
+        //#elseif MC<26.4
+        //$$val registryAccess = Commands.createValidationContext(VanillaRegistries.createWorldLookup())
+        //$$val predicate = BlockPredicateArgument.blockPredicate(registryAccess)
         //#else
-        val registryAccess = Commands.createValidationContext(VanillaRegistries.createWorldLookup())
+        val predicate = BlockPredicateArgument.blockPredicate()
         //#endif
-        val predicate = BlockPredicateArgument.blockPredicate(registryAccess)
         return wrapArgument(predicate, ::BlockPredicateWrapper)
     }
 
@@ -377,10 +389,13 @@ object DynamicCommands : CommandCollection() {
     fun blockState(): ArgumentType<BlockStateArgumentWrapper> {
         //#if MC<26.3
         //$$val registryAccess = Commands.createValidationContext(VanillaRegistries.createLookup())
+        //$$val predicate = BlockStateArgument.block(registryAccess)
+        //#elseif MC<26.4
+        //$$val registryAccess = Commands.createValidationContext(VanillaRegistries.createWorldLookup())
+        //$$val predicate = BlockStateArgument.block(registryAccess)
         //#else
-        val registryAccess = Commands.createValidationContext(VanillaRegistries.createWorldLookup())
+        val predicate = BlockStateArgument.block()
         //#endif
-        val predicate = BlockStateArgument.block(registryAccess)
         return wrapArgument(predicate, ::BlockStateArgumentWrapper)
     }
 
@@ -463,10 +478,13 @@ object DynamicCommands : CommandCollection() {
     fun itemPredicate(): ArgumentType<(ZItem) -> Boolean> {
         //#if MC<26.3
         //$$val registryAccess = Commands.createValidationContext(VanillaRegistries.createLookup())
+        //$$val predicate = ItemPredicateArgument.itemPredicate(registryAccess)
+        //#elseif MC<26.4
+        //$$val registryAccess = Commands.createValidationContext(VanillaRegistries.createWorldLookup())
+        //$$val predicate = ItemPredicateArgument.itemPredicate(registryAccess)
         //#else
-        val registryAccess = Commands.createValidationContext(VanillaRegistries.createWorldLookup())
+        val predicate = ItemPredicateArgument.itemPredicate()
         //#endif
-        val predicate = ItemPredicateArgument.itemPredicate(registryAccess)
         return wrapArgument(predicate) { pred -> { pred.test(it.mcValue) } }
     }
 
@@ -483,10 +501,13 @@ object DynamicCommands : CommandCollection() {
     fun itemStack(): ArgumentType<ItemStackArgumentWrapper> {
         //#if MC<26.3
         //$$val registryAccess = Commands.createValidationContext(VanillaRegistries.createLookup())
+        //$$val arg = ItemArgument.item(registryAccess)
+        //#elseif MC<26.4
+        //$$val registryAccess = Commands.createValidationContext(VanillaRegistries.createWorldLookup())
+        //$$val arg = ItemArgument.item(registryAccess)
         //#else
-        val registryAccess = Commands.createValidationContext(VanillaRegistries.createWorldLookup())
+        val arg = ItemArgument.item()
         //#endif
-        val arg = ItemArgument.item(registryAccess)
         return wrapArgument(arg, ::ItemStackArgumentWrapper)
     }
 

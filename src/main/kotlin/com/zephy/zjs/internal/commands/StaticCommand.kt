@@ -5,7 +5,12 @@ import com.zephy.zjs.internal.mixins.commands.CommandNodeAccessor
 import com.zephy.zjs.internal.utils.asMixin
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
-import net.minecraft.commands.SharedSuggestionProvider
+
+//#if MC<26.4
+//$$import net.minecraft.commands.SharedSuggestionProvider as SuggestionContext
+//#else
+import net.minecraft.commands.suggestions.SuggestionContext
+//#endif
 
 internal class StaticCommand(
     val trigger: CommandTrigger,
@@ -15,7 +20,7 @@ internal class StaticCommand(
     private val staticSuggestions: List<String>,
     private val dynamicSuggestions: ((List<String>) -> List<String>)?,
 ) : Command {
-    override fun registerImpl(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
+    override fun registerImpl(dispatcher: CommandDispatcher<SuggestionContext>) {
         val builder = literal(name)
             .then(argument("args", StringArgumentType.greedyString())
                 .suggests { ctx, builder ->
@@ -59,7 +64,7 @@ internal class StaticCommand(
         }
     }
 
-    override fun unregisterImpl(dispatcher: CommandDispatcher<SharedSuggestionProvider>) {
+    override fun unregisterImpl(dispatcher: CommandDispatcher<SuggestionContext>) {
         super.unregisterImpl(dispatcher)
         dispatcher.root.asMixin<CommandNodeAccessor>().apply {
             for (alias in aliases) {

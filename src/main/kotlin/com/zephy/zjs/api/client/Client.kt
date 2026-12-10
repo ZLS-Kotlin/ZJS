@@ -4,7 +4,6 @@ import com.zephy.zjs.api.inventory.ZSlot
 import org.zephy.zcore.TextComponent
 import org.zephy.zcore.ZCore
 import com.zephy.zjs.api.world.World
-import com.zephy.zjs.internal.listeners.ClientListener
 import com.zephy.zjs.internal.mixins.ChatScreenAccessor
 import com.zephy.zjs.internal.mixins.AbstractContainerScreenAccessor
 import com.zephy.zjs.internal.mixins.KeyMappingAccessor
@@ -25,10 +24,13 @@ import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import kotlin.math.max
 import kotlin.math.roundToInt
-
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.Packet
 import org.zephy.zkeys.ZKeys
+
+//#if MC>=26.4
+import net.minecraft.network.QueryProperties
+//#endif
 
 object Client {
     internal var referenceSystemTime: Long = 0
@@ -104,7 +106,11 @@ object Client {
             ConnectScreen.startConnecting(
                 JoinMultiplayerScreen(TitleScreen()),
                 getMinecraft(),
-                ServerAddress(ip, port),
+                //#if MC<26.4
+                //$$ServerAddress(ip, port),
+                //#else
+                ServerAddress(ip, port, QueryProperties.EMPTY),
+                //#endif
                 ServerData("Server", ip, ServerData.Type.OTHER),
                 false,
                 null,
@@ -180,10 +186,18 @@ object Client {
     fun getTime(): Long = ZCore.getTime()
 
     @JvmStatic
-    fun getMouseX() = getMinecraft().mouseHandler.xpos() * getMinecraft().window.guiScaledWidth / max(1, getMinecraft().window.guiScaledWidth)
+    //#if MC<26.4
+    //$$fun getMouseX() = getMinecraft().mouseHandler.xpos() * getMinecraft().window.guiScaledWidth / max(1, getMinecraft().window.guiScaledWidth)
+    //#else
+    fun getMouseX() = getMinecraft().mouseHandler.getScaledXPos(getMinecraft().window)
+    //#endif
 
     @JvmStatic
-    fun getMouseY() = getMinecraft().mouseHandler.ypos() * getMinecraft().window.guiScaledHeight / max(1, getMinecraft().window.guiScaledHeight)
+    //#if MC<26.4
+    //$$fun getMouseY() = getMinecraft().mouseHandler.ypos() * getMinecraft().window.guiScaledHeight / max(1, getMinecraft().window.guiScaledHeight)
+    //#else
+    fun getMouseY() = getMinecraft().mouseHandler.getScaledYPos(getMinecraft().window)
+    //#endif
 
     @JvmStatic
     fun isInGui(): Boolean = currentGui.get() != null
@@ -354,7 +368,11 @@ object Client {
         fun getSlotUnderMouse(): ZSlot? {
             val screen: Screen? = get()
             return if (screen is AbstractContainerScreen<*>) {
-                screen.asMixin<AbstractContainerScreenAccessor>().invokeGetHoveredSlot(getMouseX(), getMouseY())?.let(::ZSlot)
+                //#if MC<26.4
+                //$$screen.asMixin<AbstractContainerScreenAccessor>().invokeGetHoveredSlot(getMouseX(), getMouseY())?.let(::ZSlot)
+                //#else
+                screen.asMixin<AbstractContainerScreenAccessor>().invokeGetHoveredSlot()?.slot()?.let(::ZSlot)
+                //#endif
             } else {
                 null
             }

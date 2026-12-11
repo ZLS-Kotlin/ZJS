@@ -20,9 +20,19 @@ import com.llamalad7.mixinextras.sugar.Local;
 public class GuiMixin {
     @Inject(
         method = "extractRenderState",
-		at = @At(
-            value = "TAIL"
-		)
+        at = @At(
+            //#if MC<26.2
+            //$$value = "TAIL"
+            //#else
+            value = "INVOKE",
+            //#if MC<26.4
+            //$$target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+            //#else
+            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
+            //#endif
+            shift = At.Shift.AFTER
+            //#endif
+        )
     )
     private void injectRenderOverlay(
         //#if MC<26.2

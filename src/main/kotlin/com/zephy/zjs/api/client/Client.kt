@@ -174,6 +174,18 @@ object Client {
     fun getFPS(): Int = getMinecraft().fps
 
     @JvmStatic
+    fun getPartialTicks(): Float = getMinecraft().deltaTracker.getGameTimeDeltaPartialTick(true)
+
+    @JvmStatic
+    fun stop() = getMinecraft().stop()
+
+    @JvmStatic
+    fun joinServerSession(serverId: String) {
+        val user = getMinecraft().user
+        getMinecraft().services().sessionService().joinServer(user.profileId, user.accessToken, serverId)
+    }
+
+    @JvmStatic
     fun getVersion(): String = getMinecraft().launchedVersion
 
     @JvmStatic
@@ -240,6 +252,9 @@ object Client {
             currentGui.set(ChatScreen(message, false))
         }
     }
+
+    @JvmStatic
+    fun getSentMessages(): List<String> = getChatGui().recentChat
 
     @JvmStatic
     fun sendPacket(packet: Packet<*>) {

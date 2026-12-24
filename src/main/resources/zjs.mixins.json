@@ -5,6 +5,7 @@
     "compatibilityLevel": "$compatibilityLevel",
     "client": [
         "BlockEntityRenderDispatcherMixin",
+        "BossHealthOverlayAccessor",
         "ChatFormattingAccessor",
         "TextColorAccessor",
         "AbstractContainerScreenAccessor",

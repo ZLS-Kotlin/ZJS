@@ -154,6 +154,11 @@ object Scoreboard {
          */
         fun getNumberFormat(): NumberFormat? = formatState.get()
 
+        fun getFormattedScore(): String {
+            val format = getNumberFormat() ?: getSidebar()?.numberFormat()
+            return format?.format(getScore())?.string ?: getScore().toString()
+        }
+
         override fun toString(): String = getName().formattedText
     }
 }

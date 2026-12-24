@@ -71,6 +71,7 @@ private val providedTypes = mutableMapOf(
     "PlayerMP" to "com.zephy.zjs.api.entity.PlayerMP",
     "ZBlockEntity" to "com.zephy.zjs.api.entity.ZBlockEntity",
     "ZEntity" to "com.zephy.zjs.api.entity.ZEntity",
+    "ZSign" to "com.zephy.zjs.api.entity.ZSign",
     "ZTeam" to "com.zephy.zjs.api.entity.ZTeam",
 
     "NBT" to "com.zephy.zjs.api.inventory.nbt.NBT",
@@ -140,6 +141,7 @@ private val providedTypes = mutableMapOf(
     "ZBlockPos" to "com.zephy.zjs.api.world.block.ZBlockPos",
     "ZBlockType" to "com.zephy.zjs.api.world.block.ZBlockType",
 
+    "BossBars" to "com.zephy.zjs.api.world.BossBars",
     "Scoreboard" to "com.zephy.zjs.api.world.Scoreboard",
     "Server" to "com.zephy.zjs.api.world.Server",
     "TabList" to "com.zephy.zjs.api.world.TabList",

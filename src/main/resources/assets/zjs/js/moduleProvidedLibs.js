@@ -79,6 +79,7 @@
     loadClass("com.zephy.zjs.api.entity.PlayerMP");
     loadClass("com.zephy.zjs.api.entity.ZBlockEntity");
     loadClass("com.zephy.zjs.api.entity.ZEntity");
+    loadClass("com.zephy.zjs.api.entity.ZSign");
     loadClass("com.zephy.zjs.api.entity.ZTeam");
 
     loadClass("com.zephy.zjs.api.inventory.nbt.NBT");
@@ -163,6 +164,7 @@
     loadClass("com.zephy.zjs.api.world.block.ZBlockPos");
     loadClass("com.zephy.zjs.api.world.block.ZBlockType");
 
+    loadClass("com.zephy.zjs.api.world.BossBars");
     loadClass("com.zephy.zjs.api.world.Scoreboard");
     loadClass("com.zephy.zjs.api.world.Server");
     loadClass("com.zephy.zjs.api.world.TabList");

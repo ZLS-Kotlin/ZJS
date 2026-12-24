@@ -2,6 +2,8 @@ package com.zephy.zjs.internal.mixins;
 
 import com.zephy.zjs.internal.Skippable;
 import com.zephy.zjs.internal.TooltipOverridable;
+import com.zephy.zjs.api.triggers.TriggerType;
+import com.zephy.zjs.internal.engine.JSLoader;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -54,6 +56,15 @@ public class ItemStackMixin implements TooltipOverridable, Skippable {
         if (shouldSkipFabricEvent) {
             cir.setReturnValue(list);
         }
+    }
+
+    @Inject(
+        method = "getTooltipLines",
+        at = @At("TAIL")
+    )
+    private void injectTooltipLines(Item.TooltipContext context, @Nullable Player player, TooltipFlag type, CallbackInfoReturnable<List<Component>> cir, @Local List<Component> list) {
+        if (!JSLoader.hasTriggers(TriggerType.ITEM_TOOLTIP_LINES)) return;
+        TriggerType.ITEM_TOOLTIP_LINES.triggerAll((ItemStack) (Object) this, list);
     }
 
     @Override

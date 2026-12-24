@@ -160,6 +160,9 @@ object Register {
     @JvmStatic
     fun registerItemTooltip(method: Any): Trigger = EventTrigger(method, TriggerType.ITEM_TOOLTIP)
 
+    @JvmStatic
+    fun registerItemTooltipLines(method: Any): Trigger = RegularTrigger(method, TriggerType.ITEM_TOOLTIP_LINES)
+
     /**
      * Registers a new trigger that runs whenever the player connects to a server
      *

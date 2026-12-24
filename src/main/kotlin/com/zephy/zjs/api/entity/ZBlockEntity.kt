@@ -7,7 +7,7 @@ import com.zephy.zjs.api.world.block.ZBlockType
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.level.block.entity.BlockEntity
 
-class ZBlockEntity(override val mcValue: BlockEntity) : ZWrapper<BlockEntity> {
+open class ZBlockEntity(override val mcValue: BlockEntity) : ZWrapper<BlockEntity> {
     fun getX(): Int = getBlockPos().x
 
     fun getY(): Int = getBlockPos().y

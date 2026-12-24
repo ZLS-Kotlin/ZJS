@@ -4,9 +4,15 @@ import com.zephy.zjs.api.ZWrapper
 import org.zephy.zcore.TextComponent
 import com.zephy.zjs.api.world.ZChunk
 import com.zephy.zjs.api.world.block.ZBlockPos
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.entity.player.Player
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.decoration.ItemFrame
+import net.minecraft.world.entity.item.ItemEntity
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.phys.Vec3
 import org.zephy.zrenderlib.RenderUtils
 import java.util.UUID
@@ -149,6 +155,18 @@ open class ZEntity(override val mcValue: Entity) : ZWrapper<Entity> {
      * @return the entity's class name
      */
     fun getClassName(): String = mcValue.javaClass.simpleName
+
+    fun getTypeName(): String = BuiltInRegistries.ENTITY_TYPE.getKey(mcValue.type).toString()
+
+    fun getItemStack(): ItemStack? = when (val entity = mcValue) {
+        is ItemEntity -> entity.item
+        is ItemFrame -> entity.item
+        else -> null
+    }
+
+    fun getEquippedItemStack(slot: String): ItemStack? {
+        return (mcValue as? LivingEntity)?.getItemBySlot(EquipmentSlot.valueOf(slot.uppercase()))
+    }
 
     /**
      * Gets the Java UUID object of this entity.

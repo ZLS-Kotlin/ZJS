@@ -3,6 +3,7 @@ package com.zephy.zjs.api.world
 import com.zephy.zjs.api.client.Client
 import com.zephy.zjs.api.entity.ZBlockEntity
 import com.zephy.zjs.api.entity.ZEntity
+import com.zephy.zjs.api.entity.ZSign
 import com.zephy.zjs.api.entity.PlayerMP
 import com.zephy.zjs.api.world.block.ZBlock
 import com.zephy.zjs.api.world.block.ZBlockPos
@@ -14,6 +15,7 @@ import com.zephy.zjs.internal.utils.asMixin
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
+import net.minecraft.world.level.block.entity.SignBlockEntity
 
 object World {
     @JvmStatic
@@ -116,6 +118,11 @@ object World {
         }
 
         return blockEntities
+    }
+
+    @JvmStatic
+    fun getAllSigns(): List<ZSign> = getAllBlockEntities().mapNotNull {
+        (it.mcValue as? SignBlockEntity)?.let(::ZSign)
     }
 
     @JvmStatic

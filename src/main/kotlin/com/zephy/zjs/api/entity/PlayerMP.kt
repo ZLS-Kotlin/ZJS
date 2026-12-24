@@ -3,6 +3,7 @@ package com.zephy.zjs.api.entity
 import com.zephy.zjs.api.client.Client
 import org.zephy.zcore.TextComponent
 import net.minecraft.client.multiplayer.PlayerInfo
+import net.minecraft.client.player.RemotePlayer
 import net.minecraft.world.entity.player.Player
 import net.minecraft.network.chat.Component
 import net.minecraft.world.scores.PlayerTeam
@@ -11,6 +12,8 @@ class PlayerMP(override val mcValue: Player) : ZEntity(mcValue) {
     fun getPing(): Int {
         return getPlayerInfo()?.latency ?: -1
     }
+
+    fun isRemotePlayer(): Boolean = mcValue is RemotePlayer
 
     fun getTeam(): ZTeam? {
         return getPlayerInfo()?.team?.let(::ZTeam)

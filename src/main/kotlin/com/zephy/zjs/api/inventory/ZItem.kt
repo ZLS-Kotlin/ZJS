@@ -166,5 +166,8 @@ class ZItem(override val mcValue: ItemStack) : ZWrapper<ItemStack> {
             return if (mcValue.isEmpty) null
             else ZItem(mcValue)
         }
+
+        @JvmStatic
+        fun getCountOf(mcValue: ItemStack): Int = mcValue.count
     }
 }

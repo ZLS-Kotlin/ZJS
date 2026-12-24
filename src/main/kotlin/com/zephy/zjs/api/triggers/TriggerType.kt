@@ -18,6 +18,7 @@ enum class TriggerType : ITriggerType {
     GAME_LOAD,
     GAME_UNLOAD,
     ITEM_TOOLTIP,
+    ITEM_TOOLTIP_LINES,
     SERVER_CONNECT,
     SERVER_DISCONNECT,
 

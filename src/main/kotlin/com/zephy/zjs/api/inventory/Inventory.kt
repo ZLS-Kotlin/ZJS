@@ -1,6 +1,7 @@
 package com.zephy.zjs.api.inventory
 
 import org.zephy.zcore.TextComponent
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.Container
 import net.minecraft.world.Nameable
@@ -119,4 +120,9 @@ class Inventory {
     fun getClassName(): String = inventory?.javaClass?.simpleName ?: screen!!.javaClass.simpleName
 
     override fun toString(): String = "Inventory(name=${getName()}, size=$size, isScreen=${isScreen()})"
+
+    companion object {
+        @JvmStatic
+        fun fromScreen(screen: Screen?): Inventory? = (screen as? AbstractContainerScreen<*>)?.let { Inventory(it) }
+    }
 }

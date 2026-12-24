@@ -10,6 +10,7 @@ import java.io.StringWriter
 import java.net.InetAddress
 import java.net.Socket
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.system.exitProcess
 
 /**
@@ -22,8 +23,10 @@ import kotlin.system.exitProcess
  */
 class ConsoleClientProcess(private val port: Int) {
     private var frame: ConsoleFrame? = null
-    private val pendingEvalFutures = mutableMapOf<Int, CompletableFuture<String>>()
+    private val pendingEvalFutures = ConcurrentHashMap<Int, CompletableFuture<String>>()
     private var nextEvalId = 0
+    @Volatile
+    private var socketOut: PrintWriter? = null
 
     fun start(): Nothing {
         while (true) {
@@ -37,7 +40,7 @@ class ConsoleClientProcess(private val port: Int) {
         try {
             Socket(InetAddress.getLoopbackAddress(), port).use { socket ->
                 debug("Connected!")
-                val socketOut = PrintWriter(socket.outputStream, true, Charsets.UTF_8)
+                socketOut = PrintWriter(socket.outputStream, true, Charsets.UTF_8)
                 val socketIn = BufferedReader(InputStreamReader(socket.inputStream, Charsets.UTF_8))
 
                 while (true) {
@@ -55,11 +58,11 @@ class ConsoleClientProcess(private val port: Int) {
                                         val future = CompletableFuture<String>()
                                         val id = nextEvalId++
                                         pendingEvalFutures[id] = future
-                                        socketOut.println(Json.encodeToString<C2HMessage>(EvalTextMessage(id, text)))
+                                        socketOut?.println(Json.encodeToString<C2HMessage>(EvalTextMessage(id, text)))
                                         future
                                     },
                                     onReload = {
-                                        socketOut.println(Json.encodeToString<C2HMessage>(ReloadZJSMessage))
+                                        socketOut?.println(Json.encodeToString<C2HMessage>(ReloadZJSMessage))
                                     },
                                 )
                             }

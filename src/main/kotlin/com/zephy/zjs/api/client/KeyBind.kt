@@ -5,6 +5,8 @@ import com.zephy.zjs.api.triggers.RegularTrigger
 import com.zephy.zjs.api.triggers.TriggerType
 import com.zephy.zjs.api.world.World
 import com.zephy.zjs.internal.BoundKeyUpdater
+import com.zephy.zjs.internal.engine.module.ModuleInstance
+import com.zephy.zjs.internal.engine.module.ModuleOwnership
 import com.zephy.zjs.internal.mixins.OptionsAccessor
 import com.zephy.zjs.internal.mixins.KeyMappingAccessor
 import com.zephy.zjs.internal.utils.Initializer
@@ -13,8 +15,10 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.resources.language.I18n
 import org.apache.commons.lang3.ArrayUtils
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.resources.Identifier
 
 class KeyBind {
@@ -24,6 +28,7 @@ class KeyBind {
     private var onKeyDown: RegularTrigger? = null
 
     private var down: Boolean = false
+    private val owner = ModuleOwnership.current()
 
     /**
      * Creates a new keybind, editable in the user's controls.
@@ -36,9 +41,7 @@ class KeyBind {
     @JvmOverloads
     constructor(description: String, keyCode: Int, category: String = ZJS.MOD_NAME) {
         val possibleDuplicate = Client.getMinecraft().options.keyMappings.find {
-            I18n.get(it.saveString()) == I18n.get(description) &&
-                // TODO: check if this is right
-                I18n.get(it.category.id.toLanguageKey("key.category")) == I18n.get(category)
+            I18n.get(it.name) == I18n.get(description) && getCategoryTitle(it.category) == I18n.get(category)
         }
 
         if (possibleDuplicate != null) {
@@ -48,18 +51,17 @@ class KeyBind {
             }
             keyBinding = possibleDuplicate
         } else {
-            val categoryList = KeyMappingAccessor.Category.getCategoryList()
-            if (!categoryList.stream().anyMatch { it.id.path.equals(category) }) {
-                uniqueCategories[category] = 0
-            }
-            uniqueCategories[category] = uniqueCategories[category]!! + 1
-            val keyCategory = KeyMapping.Category.register(Identifier.parse(category))
-            keyBinding = KeyMapping(description, keyCode, keyCategory)
+            keyBinding = KeyMapping(description, keyCode, findOrCreateCategory(category))
 
             // We need to update the bound key for the KeyBind we just made to the previous binding,
             // just in case it existed last time the game was opened. This will only matter for the first
             // time launching the game, as subsequent CT loads will cause possibleDuplicate to be found.
-            Client.getMinecraft().options.asMixin<BoundKeyUpdater>().zjs_updateBoundKey(keyBinding)
+            val previousKey = previousKeys.remove(keyBinding.name)
+            if (previousKey != null) {
+                keyBinding.setKey(previousKey)
+            } else {
+                Client.getMinecraft().options.asMixin<BoundKeyUpdater>().zjs_updateBoundKey(keyBinding)
+            }
             KeyMapping.resetMapping()
 
             addKeyBinding(keyBinding)
@@ -102,6 +104,8 @@ class KeyBind {
     }
 
     internal fun onTick() {
+        if (owner?.isLive == false) return
+
         if (isPressed() && !down) {
             if (keyBinding in customKeyBindings) {
                 while (keyBinding.consumeClick()) {
@@ -147,7 +151,7 @@ class KeyBind {
      *
      * @return the description
      */
-    fun getDescription(): String = keyBinding.saveString()
+    fun getDescription(): String = keyBinding.name
 
     /**
      * Gets the key code of the key.
@@ -161,7 +165,7 @@ class KeyBind {
      *
      * @return the category
      */
-    fun getCategory(): String = keyBinding.category.id.path
+    fun getCategory(): String = getCategoryTitle(keyBinding.category)
 
     /**
      * Sets the state of the key.
@@ -179,7 +183,8 @@ class KeyBind {
 
     companion object : Initializer {
         private val customKeyBindings = mutableSetOf<KeyMapping>()
-        private val uniqueCategories = mutableMapOf<String, Int>()
+        private val customCategories = ConcurrentHashMap<Identifier, String>()
+        private val previousKeys = mutableMapOf<String, InputConstants.Key>()
         private val keyBinds = CopyOnWriteArrayList<KeyBind>()
 
         internal fun getKeyBinds() = keyBinds
@@ -202,8 +207,33 @@ class KeyBind {
             keyBinds.clear()
         }
 
-        internal fun getCategoryName(category: KeyMapping.Category): String {
-            return category.id.toLanguageKey("key.category")
+        internal fun clearOwnedKeyBinds(instances: Collection<ModuleInstance>) {
+            val owned = keyBinds.filter { it.owner in instances }
+            keyBinds.removeAll(owned.toSet())
+            owned.map { it.keyBinding }.distinct().forEach { keyBinding ->
+                if (keyBinding !in customKeyBindings || keyBinds.any { it.keyBinding === keyBinding }) return@forEach
+                removeKeyBinding(keyBinding)
+                customKeyBindings.remove(keyBinding)
+            }
+        }
+
+        @JvmStatic
+        fun getCustomCategoryTitle(id: Identifier): String? = customCategories[id]
+
+        private fun getCategoryTitle(category: KeyMapping.Category): String =
+            customCategories[category.id] ?: I18n.get(category.id.toLanguageKey("key.category"))
+
+        private fun findOrCreateCategory(name: String): KeyMapping.Category {
+            val title = I18n.get(name)
+            val categories = KeyMappingAccessor.Category.getCategoryList()
+            categories.find { getCategoryTitle(it) == title }?.let { return it }
+
+            val path = name.lowercase().replace(Regex("[^a-z0-9/._-]"), "_")
+            val id = Identifier.fromNamespaceAndPath(ZJS.MOD_ID, path)
+            categories.find { it.id == id }?.let { return it }
+
+            customCategories[id] = title
+            return KeyMapping.Category.register(id)
         }
 
         private fun removeKeyBinding(keyBinding: KeyMapping) {
@@ -213,17 +243,15 @@ class KeyBind {
                     keyBinding,
                 ),
             )
-            val category = keyBinding.category
-
-            val categoryName = getCategoryName(category)
-            if (categoryName in uniqueCategories) {
-                val categoryName = getCategoryName(category)
-                uniqueCategories[categoryName] = uniqueCategories[categoryName]!! - 1
-                if (uniqueCategories[categoryName] == 0) {
-                    uniqueCategories.remove(categoryName)
-                    KeyMappingAccessor.Category.getCategoryList().removeIf { it.id.equals(category.id) }
-                }
+            if (!keyBinding.isDefault) {
+                previousKeys[keyBinding.name] = keyBinding.asMixin<KeyMappingAccessor>().key
             }
+
+            val category = keyBinding.category
+            if (!customCategories.containsKey(category.id)) return
+            if (Client.getMinecraft().options.keyMappings.any { it.category == category }) return
+            customCategories.remove(category.id)
+            KeyMappingAccessor.Category.getCategoryList().remove(category)
         }
 
         private fun removeKeyBind(keyBind: KeyBind) {
@@ -242,8 +270,6 @@ class KeyBind {
                     keyBinding,
                 ),
             )
-
-            KeyMappingAccessor.Category.getCategoryList().add(keyBinding.category)
             return keyBinding
         }
     }

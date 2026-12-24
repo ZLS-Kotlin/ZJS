@@ -117,6 +117,7 @@ private val providedTypes = mutableMapOf(
     "ZCoreKt" to "org.zephy.zcore.ZCore",
     "ZItemUtils" to "org.zephy.zcore.ItemUtils",
     "ZTextUtils" to "org.zephy.zcore.TextUtils",
+    "ZFormatUtils" to "org.zephy.zcore.FormatUtils",
     "ZLRUCacheMap" to "org.zephy.zcore.LRUCacheMap",
 
     "ZNBT" to "org.zephy.znbt.ZNBT",
@@ -192,7 +193,7 @@ private val providedTypes = mutableMapOf(
     "URLEncoder" to "java.net.URLEncoder",
     "URLConnection" to "java.net.URLConnection",
     "FabricLoader" to "net.fabricmc.loader.api.FabricLoader",
-    "JavaFileReader" to "java.io.FileReader",
+    "FileReader" to "java.io.FileReader",
     "Base64" to "java.util.Base64",
     "StandardCopyOption" to "java.nio.file.StandardCopyOption",
     "Field" to "java.lang.reflect.Field",
@@ -236,7 +237,7 @@ val prologue = """
     
     declare interface Number {
       easeOut(to: number, speed: number, jump: number): number;
-      easeColor(to: number, speed: number, jump: number): java.awt.Color;
+      easeColor(to: number, speed: number, jump: number): number;
     }
 
     interface RegisterTypes {
@@ -246,34 +247,34 @@ val prologue = """
       step(stepsElapsed: number): com.zephy.zjs.api.triggers.StepTrigger;
       gameLoad(): com.zephy.zjs.api.triggers.Trigger;
       gameUnload(): com.zephy.zjs.api.triggers.Trigger;
-      itemTooltip(lore: TextComponent[], item: Item, event: org.spongepowered.asm.mixin.injection.callback.CallbackInfo): com.zephy.zjs.api.triggers.EventTrigger;
+      beforeReload(): com.zephy.zjs.api.triggers.Trigger;
+      itemTooltip(lore: TextComponent[], item: ZItem, event: org.spongepowered.asm.mixin.injection.callback.CallbackInfo): com.zephy.zjs.api.triggers.EventTrigger;
+      itemTooltipLines(itemStack: net.minecraft.world.item.ItemStack, lines: java.util.List<net.minecraft.network.chat.Component>): com.zephy.zjs.api.triggers.Trigger;
       serverConnect(): com.zephy.zjs.api.triggers.Trigger;
       serverDisconnect(): com.zephy.zjs.api.triggers.Trigger;
       
       // gui
-      guiOpened(screen: net.minecraft.client.gui.screen.Screen, event: org.spongepowered.asm.mixin.injection.callback.CallbackInfo): com.zephy.zjs.api.triggers.EventTrigger;
-      guiClosed(screen: net.minecraft.client.gui.screen.Screen): com.zephy.zjs.api.triggers.Trigger;
-      clicked(moseX: number, mouseY: number, button: number, isPressed: boolean): com.zephy.zjs.api.triggers.Trigger;
+      guiOpened(screen: net.minecraft.client.gui.screens.Screen, event: org.spongepowered.asm.mixin.injection.callback.CallbackInfo): com.zephy.zjs.api.triggers.EventTrigger;
+      guiClosed(screen: net.minecraft.client.gui.screens.Screen): com.zephy.zjs.api.triggers.Trigger;
+      clicked(mouseX: number, mouseY: number, button: number, isPressed: boolean): com.zephy.zjs.api.triggers.Trigger;
       scrolled(mouseX: number, mouseY: number, scrollDelta: number): com.zephy.zjs.api.triggers.Trigger;
       dragged(mouseXDelta: number, mouseYDelta: number, mouseX: number, mouseY: number, mouseButton: number): com.zephy.zjs.api.triggers.Trigger;
-      guiKey(char: String, keyCode: number, screen: net.minecraft.client.gui.screen.Screen, event: CancellableEvent): com.zephy.zjs.api.triggers.EventTrigger;
-      guiMouseClick(mouseX: number, mouseY: number, mouseButton: number, isPressed: boolean, screen: net.minecraft.client.gui.screen.Screen, event: CancellableEvent): com.zephy.zjs.api.triggers.EventTrigger;
-      guiMouseDrag(mouseXDelta: number, mouseYDelta: number, mouseX: number, mouseY: number, mouseButton: number, screen: net.minecraft.client.gui.screen.Screen, event: CancellableEvent): com.zephy.zjs.api.triggers.EventTrigger;
+      guiKey(char: string, keyCode: number, screen: net.minecraft.client.gui.screens.Screen, event: CancellableEvent): com.zephy.zjs.api.triggers.EventTrigger;
+      guiMouseClick(mouseX: number, mouseY: number, mouseButton: number, isPressed: boolean, screen: net.minecraft.client.gui.screens.Screen, event: CancellableEvent): com.zephy.zjs.api.triggers.EventTrigger;
+      guiMouseDrag(mouseXDelta: number, mouseYDelta: number, mouseX: number, mouseY: number, mouseButton: number, screen: net.minecraft.client.gui.screens.Screen, event: org.spongepowered.asm.mixin.injection.callback.CallbackInfo): com.zephy.zjs.api.triggers.EventTrigger;
       
       // rendering
       preRenderWorld(partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
       postRenderWorld(partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
-      preRenderGui(mouseX: number, mouseY: number, screen: net.minecraft.client.gui.screen.Screen, partialTicks: number, drawContext: net.minecraft.client.gui.DrawContext): com.zephy.zjs.api.triggers.Trigger;
-      postRenderGui(mouseX: number, mouseY: number, screen: net.minecraft.client.gui.screen.Screen, partialTicks: number, drawContext: net.minecraft.client.gui.DrawContext): com.zephy.zjs.api.triggers.Trigger;
+      preRenderGui(drawContext: net.minecraft.client.gui.GuiGraphicsExtractor, mouseX: number, mouseY: number, screen: net.minecraft.client.gui.screens.Screen, partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
+      postRenderGui(drawContext: net.minecraft.client.gui.GuiGraphicsExtractor, mouseX: number, mouseY: number, screen: net.minecraft.client.gui.screens.Screen, partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
       preRenderItem(drawContext: net.minecraft.client.gui.GuiGraphicsExtractor, itemStack: net.minecraft.world.item.ItemStack, x: number, y: number): com.zephy.zjs.api.triggers.Trigger;
       postRenderItem(drawContext: net.minecraft.client.gui.GuiGraphicsExtractor, itemStack: net.minecraft.world.item.ItemStack, x: number, y: number): com.zephy.zjs.api.triggers.Trigger;
-      renderBlockHighlight(position: BlockPos, event: CancellableEvent): com.zephy.zjs.api.triggers.EventTrigger;
-      renderBlockEntity(blockEntity: BlockEntity, partialTicks: number, event: CancellableEvent): com.zephy.zjs.api.triggers.RenderBlockEntityTrigger;
-      renderEntity(entity: Entity, partialTicks: number, event: CancellableEvent): com.zephy.zjs.api.triggers.RenderEntityTrigger;
-      renderPlayerList(event: org.spongepowered.asm.mixin.injection.callback.CallbackInfo): com.zephy.zjs.api.triggers.EventTrigger;
-      renderHudOverlay(): com.zephy.zjs.api.triggers.Trigger;
-      renderScreenOverlay(drawContext: net.minecraft.client.gui.DrawContext, partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
-      renderHideableScreenOverlay(drawContext: net.minecraft.client.gui.DrawContext, partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
+      renderBlockEntity(blockEntity: ZBlockEntity, partialTicks: number, event: org.spongepowered.asm.mixin.injection.callback.CallbackInfo): com.zephy.zjs.api.triggers.RenderBlockEntityTrigger;
+      renderEntity(entity: ZEntity, partialTicks: number, event: org.spongepowered.asm.mixin.injection.callback.CallbackInfo): com.zephy.zjs.api.triggers.RenderEntityTrigger;
+      renderHudOverlay(drawContext: net.minecraft.client.gui.GuiGraphicsExtractor, partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
+      renderScreenOverlay(drawContext: net.minecraft.client.gui.GuiGraphicsExtractor, partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
+      renderHideableScreenOverlay(drawContext: net.minecraft.client.gui.GuiGraphicsExtractor, partialTicks: number): com.zephy.zjs.api.triggers.Trigger;
       
       // world
       worldLoad(): com.zephy.zjs.api.triggers.Trigger;
@@ -304,11 +305,9 @@ val prologue = """
       function sync(func: () => void, lock: unknown): void;
   
       /**
-       * Runs `func` after `delayInMs` milliseconds. A new thread is spawned to accomplish
-       * this, which means this function is asynchronous. If you want to avoid the Thread
-       * instantiation, use `Client.scheduleTask(delayInTicks, func)`.
+       * Runs `func` on the main thread after `delayInMs` milliseconds.
        */
-      function setTimeout(func: () => void, delayInMs: number): void;
+      function setTimeout(func: () => void, delayInMs?: number): void;
 
       const ArrayList: typeof java.util.ArrayList;
       interface ArrayList<T> extends java.util.ArrayList<T> {}
@@ -338,9 +337,11 @@ ${providedTypes.entries.joinToString("") { (name, type) ->
        * invoke the trigger.
        */
       function createCustomTrigger(name: string): { trigger(...args: unknown[]) };
+
+      function keepOnReload<T>(name: string, value: T): T;
       
       function easeOut(start: number, finish: number, speed: number, jump?: number): number;
-      function easeColor(start: number, finish: number, speed: number, jump?: number): java.awt.Color;
+      function easeColor(start: number, finish: number, speed: number, jump?: number): number;
 
       function print(message: string, color?: java.awt.Color): void;
       function println(message: string, color?: java.awt.Color, end?: string): void;
@@ -349,13 +350,13 @@ ${providedTypes.entries.joinToString("") { (name, type) ->
         assert(condition: boolean, message: string): void;
         clear(): void;
         count(label?: string): void;
-        debug(args: unknown[]): void;
+        debug(...args: unknown[]): void;
         dir(obj: object): void;
-        dirxml(obj: object): void;
+        dirxml(...args: unknown[]): void;
         error(...args: unknown[]): void;
         group(...args: unknown[]): void;
         groupCollapsed(...args: unknown[]): void;
-        groupEnd(...args: unknown[]): void;
+        groupEnd(): void;
         info(...args: unknown[]): void;
         log(...args: unknown[]): void;
         table(data: object, columns?: string[]): void;

@@ -23,15 +23,15 @@ dependencies {
     implementation(project(":typing-generator"))
     ksp(project(":typing-generator"))
 
-    modCompileOnly("org.zephy.zkeys:${project.name}:1.0.0") { isTransitive = false }
-    modCompileOnly("org.zephy.zrenderlib:${project.name}:1.0.0") { isTransitive = false }
-    include("org.zephy.zrenderlib:${project.name}:1.0.0") { isTransitive = false }
-    modCompileOnly("org.zephy.zcore:${project.name}:1.0.0") { isTransitive = false }
-    include("org.zephy.zcore:${project.name}:1.0.0") { isTransitive = false }
-    modCompileOnly("org.zephy.znbt:${project.name}:1.0.0") { isTransitive = false }
-    include("org.zephy.znbt:${project.name}:1.0.0") { isTransitive = false }
-    modCompileOnly("org.zephy.zlore:${project.name}:1.0.0") { isTransitive = false }
-    include("org.zephy.zlore:${project.name}:1.0.0") { isTransitive = false }
+    modCompileOnly("org.zephy.zkeys:${project.name}:1.0.1") { isTransitive = false }
+    modCompileOnly("org.zephy.zrenderlib:${project.name}:1.0.1") { isTransitive = false }
+    include("org.zephy.zrenderlib:${project.name}:1.0.1") { isTransitive = false }
+    modCompileOnly("org.zephy.zcore:${project.name}:1.0.1") { isTransitive = false }
+    include("org.zephy.zcore:${project.name}:1.0.1") { isTransitive = false }
+    modCompileOnly("org.zephy.znbt:${project.name}:1.0.1") { isTransitive = false }
+    include("org.zephy.znbt:${project.name}:1.0.1") { isTransitive = false }
+    modCompileOnly("org.zephy.zlore:${project.name}:1.0.1") { isTransitive = false }
+    include("org.zephy.zlore:${project.name}:1.0.1") { isTransitive = false }
 }
 
 loom {

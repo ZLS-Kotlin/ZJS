@@ -16,7 +16,7 @@ import net.minecraft.world.scores.PlayerTeam
 
 object TabList {
     private var needsUpdate = true
-    private var tabListNames = mutableListOf<Name>()
+    private var tabListNames = listOf<Name>()
     private val playerComparator = Ordering.from(PlayerComparator())
 
     @JvmStatic
@@ -75,12 +75,12 @@ object TabList {
     }
 
     private fun updateNames() {
-        tabListNames.clear()
-
-        val player = ZPlayer.toMC() ?: return
-        tabListNames = playerComparator
-            .sortedCopy(player.connection.onlinePlayers)
-            .mapTo(mutableListOf(), ::Name)
+        val player = ZPlayer.toMC()
+        tabListNames = if (player == null) {
+            emptyList()
+        } else {
+            playerComparator.sortedCopy(player.connection.onlinePlayers).map(::Name)
+        }
     }
 
     internal fun resetCache() {
@@ -132,12 +132,13 @@ object TabList {
 
             return ComparisonChain
                 .start()
+                .compare(playerTwo.tabListOrder, playerOne.tabListOrder)
                 .compareTrueFirst(
                     playerOne.gameMode != GameType.SPECTATOR,
                     playerTwo.gameMode != GameType.SPECTATOR,
                 )
                 .compare(teamOne?.name ?: "", teamTwo?.name ?: "")
-                .compare(playerOne.profile.name, playerTwo.profile.name)
+                .compare(playerOne.profile.name, playerTwo.profile.name, String.CASE_INSENSITIVE_ORDER)
                 .result()
         }
     }

@@ -15,7 +15,7 @@ class StepTrigger(method: Any) : Trigger(method, TriggerType.STEP) {
      * @return the trigger for method chaining
      */
     fun setFps(fps: Long) = apply {
-        this.fps = if (fps < 1) 1L else fps
+        this.fps = fps.coerceIn(1L, 1000L)
         systemTime = Client.getSystemTime()
     }
 
@@ -43,9 +43,14 @@ class StepTrigger(method: Any) : Trigger(method, TriggerType.STEP) {
             systemTime = now - interval
         }
 
-        while (Client.getSystemTime() >= systemTime + interval) {
+        while (now >= systemTime + interval) {
             systemTime += interval
             callMethod(arrayOf(++elapsed))
+        }
+
+        val finished = Client.getSystemTime()
+        if (finished - now >= interval) {
+            systemTime = finished
         }
     }
 }

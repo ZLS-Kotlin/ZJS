@@ -22,14 +22,8 @@ public class MouseHandlerMixin {
     @Inject(
         method = "onButton",
         at = @At(
-            //#if MC<26.2
-            //$$value = "FIELD",
-            //$$target = "Lnet/minecraft/client/Minecraft;screen:Lnet/minecraft/client/gui/screens/Screen;",
-            //$$opcode = Opcodes.GETFIELD
-            //#else
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;screen()Lnet/minecraft/client/gui/screens/Screen;"
-            //#endif
         )
     )
     private void injectOnMouseButton(long window, MouseButtonInfo input, int action, CallbackInfo ci) {
@@ -41,7 +35,8 @@ public class MouseHandlerMixin {
         at = @At(
             value = "FIELD",
             target = "Lnet/minecraft/client/Minecraft;options:Lnet/minecraft/client/Options;",
-            opcode = Opcodes.GETFIELD
+            opcode = Opcodes.GETFIELD,
+            ordinal = 0
         )
     )
     private void injectOnMouseScroll(long window, double horizontal, double vertical, CallbackInfo ci) {

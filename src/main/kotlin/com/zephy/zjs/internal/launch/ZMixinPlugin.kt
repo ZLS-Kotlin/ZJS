@@ -76,7 +76,7 @@ class ZMixinPlugin : IMixinConfigPlugin {
 
     companion object {
         private val STDOUT = System.out
-        private val STDERR = System.out
+        private val STDERR = System.err
         private val LOGGER = LoggerFactory.getLogger(ZMixinPlugin::class.java)
 
         @JvmStatic

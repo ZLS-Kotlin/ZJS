@@ -3,6 +3,7 @@ package com.zephy.zjs.internal.engine.module
 import com.zephy.zjs.api.message.ChatLib
 import com.zephy.zjs.api.render.Text
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component.literal
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.zephy.zrenderlib.GUIRenderer
@@ -64,6 +65,22 @@ object ModulesGui : Screen(literal("Modules")) {
         }
 
         drawContext.pose().popMatrix()
+    }
+
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (event.button() == 0) {
+            val middle = RenderUtils.screen.getWidth() / 2
+            val width = (RenderUtils.screen.getWidth() - 100).coerceAtMost(500)
+            val right = middle + width / 2
+            val top = window.scroll.toInt() + 95
+
+            if (event.x() >= right - 22 && event.x() < right && event.y() >= top && event.y() < top + 25) {
+                onClose()
+                return true
+            }
+            if (ModuleManager.cachedModules.any { it.mouseClicked(event.x(), event.y()) }) return true
+        }
+        return super.mouseClicked(event, doubleClick)
     }
 
     override fun mouseScrolled(

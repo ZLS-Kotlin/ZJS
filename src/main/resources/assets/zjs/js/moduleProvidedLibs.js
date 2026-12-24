@@ -22,12 +22,10 @@
 
     global.sync = (func, lock) => new org.mozilla.javascript.Synchronizer(func, lock);
 
-    global.setTimeout = function (func, delay) {
-        new Thread(function () {
-            Thread.sleep(delay);
-            func();
-        }).start();
-    };
+    global.setTimeout = (func, delay = 0) => com.zephy.zjs.internal.engine.JSTimers.setTimeout(func, delay);
+
+    global.keepOnReload = (name, value) =>
+        com.zephy.zjs.internal.engine.JSLoader.keepOnReload(name, [value])[0];
 
     const getClassName = path => path.substring(path.lastIndexOf('.') + 1)
 
@@ -505,11 +503,10 @@
 
         /**
          * Clears the console.
-         * Works by invoking `cmd /c cls` on Windows and `clear` on other OSes.
          */
         console.clear = function clear() {
             try {
-                Console.clearConsole();
+                Console.clear();
             } catch (_) {
                 // Pass
             }
@@ -589,7 +586,7 @@
 
 
         console.groupCollapsed = function groupCollapsed(...args) {
-            console.group([]);
+            console.group(...args);
         };
 
 

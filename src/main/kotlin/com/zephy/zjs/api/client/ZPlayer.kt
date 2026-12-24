@@ -155,7 +155,7 @@ object ZPlayer {
     fun getUUID(): UUID = Client.getMinecraft().gameProfile.id
 
     @JvmStatic
-    fun isMoving(): Boolean = toMC()?.speed?.let { it != 0f } ?: false
+    fun isMoving(): Boolean = toMC()?.let { it.position() != it.oldPosition() } ?: false
 
     @JvmStatic
     fun isSneaking(): Boolean = toMC()?.isCrouching ?: false

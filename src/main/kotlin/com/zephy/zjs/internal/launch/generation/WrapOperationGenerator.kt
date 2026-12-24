@@ -145,5 +145,6 @@ internal class WrapOperationGenerator(
         }
 
         invokeinterface(Operation::class, "call", Any::class, Array<Any>::class)
+        generateUnboxIfNecessary(signature.returnType)
     }
 }

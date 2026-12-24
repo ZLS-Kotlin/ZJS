@@ -6,6 +6,7 @@ import com.zephy.zjs.engine.printToConsole
 import com.zephy.zjs.internal.engine.JSLoader
 import org.apache.commons.io.FileUtils
 import java.io.File
+import java.net.URL
 import java.util.LinkedList
 
 object ModuleManager {
@@ -16,16 +17,25 @@ object ModuleManager {
         ZJS.MODULES_FOLDER.mkdirs()
 
         // Get existing modules
-        val installedModules = getFoldersInDir(ZJS.MODULES_FOLDER).map(::parseModule).distinctBy {
-            it.name.lowercase()
-        }
-        cachedModules.addAll(installedModules)
+        cachedModules.clear()
+        cachedModules.addAll(getInstalledModules())
 
+        linkRequirements()
         sortModules()
         loadAssetsAndJars(cachedModules)
     }
 
+    internal fun getInstalledModules(): List<Module> =
+        getFoldersInDir(ZJS.MODULES_FOLDER).map(::parseModule).distinctBy { it.name.lowercase() }
+
+    internal fun getInstalledModuleNames(): List<String> =
+        getFoldersInDir(ZJS.MODULES_FOLDER).map { it.name }.sortedBy { it.lowercase() }
+
     private fun loadAssetsAndJars(modules: List<Module>) {
+        JSLoader.setup(modules, prepare(modules))
+    }
+
+    internal fun prepare(modules: List<Module>): List<URL> {
         // Load assets
         loadAssets(modules)
 
@@ -37,15 +47,13 @@ object ModuleManager {
         }
 
         // Get all jars
-        val jars = modules.map { module ->
+        return modules.map { module ->
             module.folder.walk().filter {
                 it.isFile && it.extension == "jar"
             }.map {
                 it.toURI().toURL()
             }.toList()
         }.flatten()
-
-        JSLoader.setup(jars)
     }
 
     @JvmOverloads
@@ -96,12 +104,30 @@ object ModuleManager {
         }.map {
             it.listFiles()?.toList() ?: emptyList()
         }.flatten().forEach {
-            FileUtils.copyFileToDirectory(it, ZJS.ASSETS_FOLDER)
+            FileUtils.copyToDirectory(it, ZJS.ASSETS_FOLDER)
+        }
+    }
+
+    internal fun replaceCachedModules(modules: List<Module>) {
+        modules.forEach { module ->
+            val index = cachedModules.indexOfFirst { it.name == module.name }
+            if (index == -1) cachedModules.add(module) else cachedModules[index] = module
+        }
+        linkRequirements()
+    }
+
+    private fun linkRequirements() {
+        cachedModules.forEach { it.requiredBy.clear() }
+        cachedModules.forEach { module ->
+            module.metadata.requires?.forEach { required ->
+                cachedModules.find { it.name.equals(required, ignoreCase = true) }?.requiredBy?.add(module.name)
+            }
         }
     }
 
     fun teardown() {
         cachedModules.clear()
+        ModuleRegistry.reset(emptyList(), emptyMap())
         JSLoader.clearTriggers()
     }
 
@@ -118,7 +144,9 @@ object ModuleManager {
             if (module in permanentMarks) return
 
             if (module in temporaryMarks) {
-                error("Detected a module dependency cycle: ${temporaryMarks.joinToString(" -> ") { it.name }}")
+                "Detected a module dependency cycle: ${temporaryMarks.joinToString(" -> ") { it.name }}"
+                    .printToConsole(LogType.WARN)
+                return
             }
 
             temporaryMarks.add(module)

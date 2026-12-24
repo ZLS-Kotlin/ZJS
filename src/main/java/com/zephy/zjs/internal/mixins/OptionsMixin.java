@@ -28,7 +28,7 @@ public class OptionsMixin implements BoundKeyUpdater {
     @Override
     public void zjs_updateBoundKey(KeyMapping keyBinding) {
         String string = keyBinding.saveString();
-        String string2 = visitor.process("key_" + keyBinding.saveString(), string);
+        String string2 = visitor.process("key_" + keyBinding.getName(), string);
         if (!string.equals(string2)) {
             keyBinding.setKey(InputConstants.getKey(string2));
         }

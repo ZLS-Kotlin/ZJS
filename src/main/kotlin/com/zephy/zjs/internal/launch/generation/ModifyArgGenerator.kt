@@ -51,7 +51,7 @@ internal class ModifyArgGenerator(
         node.visitAnnotation(SPModifyArg::class.descriptorString(), true).apply {
             visit("method", listOf(signature.targetMethod.toFullDescriptor()))
             if (modifyArg.slice != null) {
-                visit("slice", modifyArg.slice)
+                visit("slice", Utils.createSliceAnnotation(modifyArg.slice))
             }
             visit("at", Utils.createAtAnnotation(modifyArg.at))
             visit("index", modifyArg.index)
@@ -67,10 +67,11 @@ internal class ModifyArgGenerator(
             if (modifyArg.constraints != null) {
                 visit("constraints", modifyArg.constraints)
             }
+            visitEnd()
         }
     }
 
     override fun MethodAssembly.generateNotAttachedBehavior() {
-        generateParameterLoad(0)
+        generateParameterLoad(if (modifyArg.captureAllParams == true) modifyArg.index else 0)
     }
 }

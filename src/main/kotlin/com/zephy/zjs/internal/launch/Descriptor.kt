@@ -205,7 +205,7 @@ sealed interface Descriptor {
                 'L' -> {
                     val semicolonIndex = text.indexOf(';', cursor)
                     if (semicolonIndex == -1) {
-                        error("Invalid descriptor \"$text\": expected ';' after position $cursor")
+                        throw IllegalArgumentException("Invalid descriptor \"$text\": expected ';' after position $cursor")
                     }
                     val objectType = text.substring(cursor, semicolonIndex + 1)
                     cursor += objectType.length
@@ -248,6 +248,7 @@ sealed interface Descriptor {
                 if (full) {
                     throw e
                 }
+                cursor = 0
                 null
             }
 
@@ -282,6 +283,7 @@ sealed interface Descriptor {
                 if (full) {
                     throw e
                 }
+                cursor = 0
                 null
             }
 

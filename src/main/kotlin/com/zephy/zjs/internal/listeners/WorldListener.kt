@@ -11,20 +11,14 @@ object WorldListener {
     private var matrixStack: PoseStack? = null
     private var deltaTicks: Float = 1f
 
-    //#if MC>=26.2
     var viewMatrix: Matrix4f = Matrix4f()
         private set
-    //#endif
 
     fun setMatrixStack(stack: PoseStack) {
-        //#if MC<26.2
-        //$$matrixStack = stack
-        //#else
         viewMatrix = Matrix4f(RenderSystem.getModelViewStack())
         val copy = PoseStack()
         copy.mulPose(viewMatrix)
         matrixStack = copy
-        //#endif
     }
 
     fun triggerRenderStart(ticks: Float) {

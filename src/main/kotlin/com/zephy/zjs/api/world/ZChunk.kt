@@ -5,7 +5,6 @@ import com.zephy.zjs.api.entity.ZBlockEntity
 import com.zephy.zjs.api.entity.ZEntity
 import com.zephy.zjs.internal.mixins.ChunkAccessAccessor
 import com.zephy.zjs.internal.utils.asMixin
-import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.chunk.ChunkAccess
 import net.minecraft.world.phys.AABB
@@ -50,11 +49,11 @@ class ZChunk(override val mcValue: ChunkAccess) : ZWrapper<ChunkAccess> {
      * @return the entity list
      */
     fun getAllEntitiesOfType(clazz: Class<Entity>): List<ZEntity> {
-        val box = AABB(
-            BlockPos(getMinBlockX(), mcValue.minY, getMinBlockZ()),
-        ).expandTowards(16.0, mcValue.maxY.toDouble(), 16.0)
+        val minX = getMinBlockX().toDouble()
+        val minZ = getMinBlockZ().toDouble()
+        val box = AABB(minX, mcValue.minY.toDouble(), minZ, minX + 16.0, mcValue.maxY + 1.0, minZ + 16.0)
 
-        return World.toMC()?.getEntitiesOfClass(clazz, box) { true }?.map(ZEntity::fromMC) ?: listOf()
+        return World.toMC()?.getEntitiesOfClass(clazz, box) { it.chunkPosition() == mcValue.pos }?.map(ZEntity::fromMC) ?: listOf()
     }
 
     /**

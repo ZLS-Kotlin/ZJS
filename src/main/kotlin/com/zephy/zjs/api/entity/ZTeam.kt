@@ -9,9 +9,7 @@ import net.minecraft.network.chat.TextColor
 import net.minecraft.world.scores.PlayerTeam
 import kotlin.jvm.optionals.getOrElse
 
-//#if MC>=26.2
 import net.minecraft.world.scores.TeamColor
-//#endif
 
 class ZTeam(override val mcValue: PlayerTeam) : ZWrapper<PlayerTeam> {
     /**
@@ -39,15 +37,8 @@ class ZTeam(override val mcValue: PlayerTeam) : ZWrapper<PlayerTeam> {
      */
     fun getSuffix() = TextComponent(mcValue.playerSuffix).formattedText
 
-    //#if MC<26.2
-    //$$fun getTextColor(): ChatFormatting = mcValue.color
-    //$$fun getLegacyColor(): String = getTextColor().toString()
-    //$$fun getTeamColor(): String = getLegacyColor()
-    //$$fun getChatFormatting(): ChatFormatting = getTextColor()
-    //#else
     fun getTeamColor(): TeamColor = mcValue.color.getOrElse { TeamColor.WHITE }
     fun getTextColor(): TextColor = getTeamColor().textColor()
     fun getLegacyColor(): String = getTeamColor().toLegacyFormatting()
     fun getChatFormatting(): ChatFormatting = getTeamColor().toChatFormatting()
-    //#endif
 }

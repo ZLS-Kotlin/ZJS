@@ -2,11 +2,9 @@ package com.zephy.zjs.api.world.block
 
 import com.zephy.zjs.api.ZWrapper
 import com.zephy.zjs.api.inventory.ZItem
-import com.zephy.zjs.api.inventory.ItemType
 import org.zephy.zcore.TextComponent
 import com.zephy.zjs.internal.utils.toIdentifier
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Block
 
 /**
@@ -20,7 +18,7 @@ class ZBlockType(override val mcValue: Block) : ZWrapper<Block> {
 
     constructor(blockName: String) : this(BuiltInRegistries.BLOCK[blockName.toIdentifier()].get().value())
 
-    constructor(blockID: Int) : this(ItemType(Item.byId(blockID)).getRegistryName())
+    constructor(blockID: Int) : this(BuiltInRegistries.BLOCK.byIdOrThrow(blockID))
 
     constructor(item: ZItem) : this(Block.byItem(item.mcValue.item))
 

@@ -9,8 +9,10 @@ import com.zephy.zjs.api.triggers.TriggerType
 import com.zephy.zjs.api.world.World
 import com.zephy.zjs.engine.Console
 import com.zephy.zjs.engine.Register
+import com.zephy.zjs.engine.printTraceToConsole
 import com.zephy.zjs.internal.commands.StaticCommand
 import com.zephy.zjs.internal.engine.module.ModuleManager
+import com.zephy.zjs.internal.engine.module.ModuleReloader
 import com.zephy.zjs.internal.utils.Initializer
 import kotlinx.serialization.json.Json
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
@@ -19,6 +21,7 @@ import org.mozilla.javascript.Context
 import org.mozilla.javascript.NativeObject
 import org.mozilla.javascript.ScriptRuntime
 import org.zephy.zcore.TextComponent
+import org.zephy.zrenderlib.Image
 import org.zephy.zrenderlib.ZRenderLib
 import java.io.File
 import java.net.URI
@@ -95,6 +98,7 @@ class ZJS : ClientModInitializer {
         internal val sounds = mutableListOf<ZSound>()
 
         private val stopped = AtomicBoolean(false)
+        private val reloading = AtomicBoolean(false)
 
         internal val json = Json {
             useAlternativeNames = true
@@ -111,6 +115,11 @@ class ZJS : ClientModInitializer {
 
         @JvmStatic
         fun unloadModules(asCommand: Boolean = true) {
+            if (asCommand && reloading.get()) {
+                ChatLib.chat("&c${MOD_NAME} is already reloading!")
+                return
+            }
+
             TriggerType.WORLD_UNLOAD.triggerAll()
             TriggerType.GAME_UNLOAD.triggerAll()
 
@@ -124,11 +133,13 @@ class ZJS : ClientModInitializer {
 
             Console.clear()
 
+            val oldImages = ZRenderLib.getImages().toList()
+            val oldSounds = sounds.toList()
+            ZRenderLib.clearImages()
+            sounds.clear()
             Client.scheduleTask {
-                ZRenderLib.destroyImages()
-                ZRenderLib.clearImages()
-                sounds.forEach(ZSound::destroy)
-                sounds.clear()
+                oldImages.forEach(Image::destroy)
+                oldSounds.forEach(ZSound::destroy)
             }
 
             if (asCommand) {
@@ -138,16 +149,16 @@ class ZJS : ClientModInitializer {
 
         @JvmStatic
         fun reloadModules(asCommand: Boolean = true) {
-            Client.getMinecraft().options.save()
-            unloadModules(asCommand = false)
+            runReload(asCommand, unload = {
+                Client.getMinecraft().options.save()
+                unloadModules(asCommand = false)
 
-            if (asCommand) {
-                ChatLib.chat("&cReloading ${MOD_NAME}...")
-            }
-
-            thread(isDaemon = true, name = "$MOD_NAME Module Reload") {
+                if (asCommand) {
+                    ChatLib.chat("&cReloading ${MOD_NAME}...")
+                }
+            }, load = {
                 ModuleManager.setup()
-                Client.getMinecraft().options.load()
+                Client.synchronizedTask { Client.getMinecraft().options.load() }
 
                 // Need to set isLoaded to true before running modules, otherwise custom triggers
                 // activated at the top level will not work
@@ -162,6 +173,39 @@ class ZJS : ClientModInitializer {
                 TriggerType.GAME_LOAD.triggerAll()
                 if (World.isLoaded()) {
                     TriggerType.WORLD_LOAD.triggerAll()
+                }
+            })
+        }
+
+        @JvmStatic
+        @JvmOverloads
+        fun reloadModule(name: String, asCommand: Boolean = true) = ModuleReloader.reload(name, asCommand)
+
+        internal fun runReload(asCommand: Boolean, unload: () -> Unit, load: () -> Unit) {
+            if (!reloading.compareAndSet(false, true)) {
+                if (asCommand) {
+                    ChatLib.chat("&c${MOD_NAME} is already reloading!")
+                }
+                return
+            }
+
+            try {
+                unload()
+            } catch (e: Throwable) {
+                reloading.set(false)
+                throw e
+            }
+
+            thread(isDaemon = true, name = "$MOD_NAME Module Reload") {
+                try {
+                    load()
+                } catch (e: Throwable) {
+                    e.printTraceToConsole()
+                    if (asCommand) {
+                        ChatLib.chat("&cReloading failed.")
+                    }
+                } finally {
+                    reloading.set(false)
                 }
             }
         }

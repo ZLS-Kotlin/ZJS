@@ -38,7 +38,7 @@ internal class ModifyReturnValueInjector(
             visit("method", listOf(signature.targetMethod.toFullDescriptor()))
             visit("at", Utils.createAtAnnotation(modifyReturnValue.at))
             if (modifyReturnValue.slice != null) {
-                visit("slice", listOf(modifyReturnValue.slice.map(Utils::createSliceAnnotation)))
+                visit("slice", modifyReturnValue.slice.map(Utils::createSliceAnnotation))
             }
             if (modifyReturnValue.require != null) {
                 visit("require", modifyReturnValue.require)

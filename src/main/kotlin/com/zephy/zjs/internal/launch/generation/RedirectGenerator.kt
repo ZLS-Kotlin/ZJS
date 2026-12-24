@@ -4,7 +4,7 @@ import codes.som.koffee.MethodAssembly
 import codes.som.koffee.insns.jvm.aconst_null
 import codes.som.koffee.insns.jvm.getfield
 import codes.som.koffee.insns.jvm.getstatic
-import codes.som.koffee.insns.jvm.invokestatic
+import codes.som.koffee.insns.jvm.invokeinterface
 import codes.som.koffee.insns.jvm.invokevirtual
 import codes.som.koffee.insns.jvm.putfield
 import codes.som.koffee.insns.jvm.putstatic
@@ -14,7 +14,10 @@ import com.zephy.zjs.internal.launch.At
 import com.zephy.zjs.internal.launch.Descriptor
 import com.zephy.zjs.internal.launch.Redirect
 import com.zephy.zjs.internal.utils.descriptorString
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 import org.objectweb.asm.tree.MethodNode
+import org.spongepowered.asm.mixin.transformer.ClassInfo
 import org.spongepowered.asm.mixin.injection.Redirect as SPRedirect
 
 internal class RedirectGenerator(
@@ -34,11 +37,8 @@ internal class RedirectGenerator(
             is At.InvokeTarget -> {
                 val descriptor = atTarget.descriptor
 
-                val targetClass = Mappings.getMappedClass(descriptor.owner!!.descriptor())
-                    ?: error("Unknown class ${descriptor.owner}")
-                val targetMethod = Utils.findMethod(targetClass, descriptor).second
-                if (!targetMethod.isStatic) {
-                    parameters.add(Parameter(descriptor.owner))
+                if (!isTargetStatic(atTarget)) {
+                    parameters.add(Parameter(descriptor.owner!!))
                 }
                 descriptor.parameters!!.forEach { parameters.add(Parameter(it)) }
                 returnType = descriptor.returnType!!
@@ -80,6 +80,12 @@ internal class RedirectGenerator(
             returnType,
             method.isStatic,
         )
+    }
+
+    private fun isTargetStatic(target: At.InvokeTarget): Boolean {
+        val owner = target.descriptor.owner!!
+        val targetClass = Mappings.getMappedClass(owner.descriptor()) ?: error("Unknown class $owner")
+        return Utils.findMethod(targetClass, target.descriptor).second.isStatic
     }
 
     override fun attachAnnotation(node: MethodNode, signature: InjectionSignature) {
@@ -139,14 +145,26 @@ internal class RedirectGenerator(
                 val owner = target.descriptor.owner!!.toType()
                 val name = target.descriptor.name
                 val returnType = target.descriptor.returnType!!.toType()
-                val parameterTypes = parameters.drop(1).map {
-                    it.descriptor.toType()
-                }.toTypedArray()
+                val parameterTypes = target.descriptor.parameters!!.map { it.toType() }.toTypedArray()
+                val isInterface = ClassInfo.forName(owner.internalName)?.isInterface == true
 
-                if (signature.isStatic) {
-                    invokestatic(owner, name, returnType, *parameterTypes)
+                if (isTargetStatic(target)) {
+                    node.visitMethodInsn(
+                        Opcodes.INVOKESTATIC,
+                        owner.internalName,
+                        name,
+                        Type.getMethodDescriptor(returnType, *parameterTypes),
+                        isInterface,
+                    )
+                } else if (isInterface) {
+                    invokeinterface(owner, name, returnType, *parameterTypes)
                 } else {
                     invokevirtual(owner, name, returnType, *parameterTypes)
+                }
+
+                if (returnType == Type.VOID_TYPE) {
+                    // Must leave something on the stack to pop
+                    aconst_null
                 }
             }
             is At.NewTarget -> {

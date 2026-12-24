@@ -10,6 +10,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -17,6 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
     @Shadow @Nullable public ClientLevel level;
+
+    @Unique private boolean zjs$reconfiguring = false;
 
     @Shadow public abstract ServerData getCurrentServer();
     @Shadow public abstract boolean hasSingleplayerServer();
@@ -29,7 +32,9 @@ public abstract class MinecraftMixin {
     )
     private void injectWorldUnload(ClientLevel world, CallbackInfo ci) {
         if (this.level == null && world != null) {
-            TriggerType.SERVER_CONNECT.triggerAll();
+            if (!zjs$reconfiguring) {
+                TriggerType.SERVER_CONNECT.triggerAll();
+            }
         } else if (this.level != null && world == null) {
             TriggerType.SERVER_DISCONNECT.triggerAll();
         }
@@ -37,6 +42,20 @@ public abstract class MinecraftMixin {
         if (this.level != null) {
             TriggerType.WORLD_UNLOAD.triggerAll();
         }
+        zjs$reconfiguring = false;
+    }
+
+    @Inject(
+        method = "clearClientLevel",
+        at = @At(
+            value = "HEAD"
+        )
+    )
+    private void injectReconfiguration(Screen screen, CallbackInfo ci) {
+        if (this.level != null) {
+            TriggerType.WORLD_UNLOAD.triggerAll();
+        }
+        zjs$reconfiguring = true;
     }
 
     @Inject(
@@ -61,24 +80,13 @@ public abstract class MinecraftMixin {
         // disconnect() is also called when connecting, so we check that there is
         // an existing server
         if (this.hasSingleplayerServer() || this.getCurrentServer() != null) {
-            TriggerType.WORLD_UNLOAD.triggerAll();
+            if (!zjs$reconfiguring) {
+                TriggerType.WORLD_UNLOAD.triggerAll();
+            }
             TriggerType.SERVER_DISCONNECT.triggerAll();
         }
+        zjs$reconfiguring = false;
     }
-
-    //#if MC<26.2
-    //$$@Inject(
-    //$$    method = "setScreen",
-    //$$    at = @At(
-    //$$        value = "HEAD"
-    //$$    )
-    //$$)
-    //$$private void injectScreenOpened(Screen screen, CallbackInfo ci) {
-    //$$    if (screen != null) {
-    //$$        TriggerType.GUI_OPENED.triggerAll(screen, ci);
-    //$$    }
-    //$$}
-    //#endif
 
     @Inject(
         method = "run",

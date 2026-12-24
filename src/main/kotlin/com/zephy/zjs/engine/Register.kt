@@ -11,6 +11,7 @@ import com.zephy.zjs.api.triggers.RenderEntityTrigger
 import com.zephy.zjs.api.triggers.StepTrigger
 import com.zephy.zjs.api.triggers.Trigger
 import com.zephy.zjs.api.triggers.TriggerType
+import com.zephy.zjs.internal.engine.module.ModuleOwnership
 
 @Suppress("unused", "MemberVisibilityCanBePrivate")
 object Register {
@@ -49,7 +50,8 @@ object Register {
     @JvmStatic
     fun createCustomTrigger(name: String): Any {
         val customType = CustomTriggerType(name.lowercase())
-        require(customType !in customTriggers) { "Cannot register duplicate custom trigger \"$name\"" }
+        val isReloading = ModuleOwnership.current()?.isLoading == true
+        require(isReloading || customType !in customTriggers) { "Cannot register duplicate custom trigger \"$name\"" }
         customTriggers.add(customType)
 
         return object {
@@ -138,6 +140,21 @@ object Register {
      */
     @JvmStatic
     fun registerGameUnload(method: Any): Trigger = RegularTrigger(method, TriggerType.GAME_UNLOAD)
+
+    /**
+     * Registers a new trigger that runs right before a new copy of this module is loaded by "/zjs reload <module>".
+     *
+     * The module keeps running until the new copy is ready, and gameUnload only runs then. Use this to save data
+     * that the new copy reads when it loads. It does not run for "/zjs reload all".
+     *
+     * Available modifications:
+     * - [Trigger.setPriority] Sets the priority
+     *
+     * @param method The method to call when the event is fired
+     * @return The trigger for additional modification
+     */
+    @JvmStatic
+    fun registerBeforeReload(method: Any): Trigger = RegularTrigger(method, TriggerType.BEFORE_RELOAD)
 
     /**
      * Registers a new trigger that runs when a tooltip is being rendered.

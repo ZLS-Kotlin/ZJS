@@ -11,8 +11,6 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.fabricmc.fabric.impl.command.client.ClientCommandInternals
 import net.minecraft.client.gui.components.ChatComponent
 import org.mozilla.javascript.regexp.NativeRegExp
-import java.awt.Toolkit
-import java.awt.datatransfer.StringSelection
 import java.util.regex.Pattern
 import kotlin.math.roundToInt
 import net.minecraft.client.multiplayer.chat.GuiMessage
@@ -101,12 +99,8 @@ object ChatLib {
     @JvmOverloads
     fun command(text: String, clientSide: Boolean = false) {
         if (clientSide) {
-            //#if MC<26.2
-            //$$ClientCommandInternals.executeCommand(text)
-            //#else
             val commandSource = Client.getMinecraft().connection?.suggestionsProvider as FabricClientCommandSource?
             ClientCommandInternals.executeCommand(text, commandSource ?: return, null)
-            //#endif
         } else {
             Client.getMinecraft().connection?.sendCommand(text)
         }
@@ -194,7 +188,7 @@ object ChatLib {
      */
     @JvmStatic
     fun copyToClipboard(text: String) {
-        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+        Client.copy(text)
     }
 
     /**
@@ -406,22 +400,14 @@ object ChatLib {
             Client
                 .getMinecraft()
                 .gui
-                //#if MC<26.2
-                //$$.chat
-                //#else
                 .hud.chat
-                //#endif
 
                 .addRecentChat(message)
         } else {
             Client
                 .getMinecraft()
                 .gui
-                //#if MC<26.2
-                //$$.chat
-                //#else
                 .hud.chat
-                //#endif
                 .recentChat
                 .add(index, message)
         }

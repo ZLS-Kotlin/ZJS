@@ -3,6 +3,7 @@ package com.zephy.zjs.internal.mixins;
 import com.zephy.zjs.api.inventory.ZItem;
 import org.zephy.zcore.TextComponent;
 import com.zephy.zjs.api.triggers.TriggerType;
+import com.zephy.zjs.internal.engine.JSLoader;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.Slot;
@@ -15,12 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Objects;
 
-//#if MC<=12111
-//$$import net.minecraft.client.gui.GuiGraphics;
-//$$import net.minecraft.world.inventory.ClickType;
-//#else
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-//#endif
 
 //#if MC<26.4
 //$$import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -63,6 +59,7 @@ import net.minecraft.client.gui.components.inventory.SlotWidget;
 //$$        int y,
 //$$        CallbackInfo ci
 //$$    ) {
+//$$        if (!JSLoader.hasTriggers(TriggerType.ITEM_TOOLTIP)) return;
 //$$        ItemStack stack = hoveredSlot.getItem();
 //$$        TriggerType.ITEM_TOOLTIP.triggerAll(
 //$$            getTooltipFromItem(Objects.requireNonNull(minecraft), stack)
@@ -97,7 +94,7 @@ public class AbstractContainerScreenMixin {
         GuiGraphicsExtractor drawContext,
         CallbackInfo ci
     ) {
-        if (!slot.hasItem()) return;
+        if (!slot.hasItem() || !JSLoader.hasTriggers(TriggerType.ITEM_TOOLTIP)) return;
         ItemStack stack = slot.getItem();
         TriggerType.ITEM_TOOLTIP.triggerAll(
             Screen.getTooltipFromItem(Objects.requireNonNull(minecraft), stack)

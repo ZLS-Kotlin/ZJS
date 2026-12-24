@@ -15,20 +15,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-//#if MC<26.2
-//$$import java.util.function.Supplier;
-//#else
 import net.minecraft.CrashReportDetail;
-//#endif
 
 @Mixin(SystemReport.class)
 public abstract class SystemReportMixin {
     @Shadow
-    //#if MC<26.2
-    //$$public abstract void setDetail(String string, Supplier<String> supplier);
-    //#else
     public abstract void setDetail(String string, CrashReportDetail<Object> supplier);
-    //#endif
 
     @Inject(
         method = "<init>",

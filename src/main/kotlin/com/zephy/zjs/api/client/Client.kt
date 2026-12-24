@@ -24,14 +24,12 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
-import kotlin.math.max
 import kotlin.math.roundToInt
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.Packet
 import org.zephy.zkeys.ZKeys
 
 //#if MC>=26.4
-import net.minecraft.network.QueryProperties
 //#endif
 
 object Client {
@@ -106,21 +104,19 @@ object Client {
 
     /**
      * Connects to the server with the given ip.
-     * @param ip The ip to connect to
+     * @param ip The ip to connect to, with or without a port, for example "example.com:25566"
+     * @param port The port to use when [ip] has none
      */
     @JvmStatic
     @JvmOverloads
     fun connect(ip: String, port: Int = 25565) {
+        val address = if (':' in ip) ip else "$ip:$port"
         scheduleTask {
             ConnectScreen.startConnecting(
                 JoinMultiplayerScreen(TitleScreen()),
                 getMinecraft(),
-                //#if MC<26.4
-                //$$ServerAddress(ip, port),
-                //#else
-                ServerAddress(ip, port, QueryProperties.EMPTY),
-                //#endif
-                ServerData("Server", ip, ServerData.Type.OTHER),
+                ServerAddress.parseString(address),
+                ServerData("Server", address, ServerData.Type.OTHER),
                 false,
                 null,
             )
@@ -133,21 +129,13 @@ object Client {
      * @return The GuiNewChat object for the chat gui
      */
     @JvmStatic
-    //#if MC<26.2
-    //$$fun getChatGui(): ChatComponent = getMinecraft().gui.chat
-    //#else
     fun getChatGui(): ChatComponent = getMinecraft().gui.hud.chat
-    //#endif
 
     @JvmStatic
     fun isInChat(): Boolean = currentGui.get() is ChatScreen
 
     @JvmStatic
-    //#if MC<26.2
-    //$$fun getTabGui(): PlayerTabOverlay = getMinecraft().gui.tabList
-    //#else
     fun getTabGui(): PlayerTabOverlay = getMinecraft().gui.hud.tabList
-    //#endif
 
     @JvmStatic
     fun isInTab(): Boolean = getMinecraft().options.keyPlayerList.isDown
@@ -207,18 +195,10 @@ object Client {
     fun getTime(): Long = ZCore.getTime()
 
     @JvmStatic
-    //#if MC<26.4
-    //$$fun getMouseX() = getMinecraft().mouseHandler.xpos() * getMinecraft().window.guiScaledWidth / max(1, getMinecraft().window.guiScaledWidth)
-    //#else
     fun getMouseX() = getMinecraft().mouseHandler.getScaledXPos(getMinecraft().window)
-    //#endif
 
     @JvmStatic
-    //#if MC<26.4
-    //$$fun getMouseY() = getMinecraft().mouseHandler.ypos() * getMinecraft().window.guiScaledHeight / max(1, getMinecraft().window.guiScaledHeight)
-    //#else
     fun getMouseY() = getMinecraft().mouseHandler.getScaledYPos(getMinecraft().window)
-    //#endif
 
     @JvmStatic
     fun isInGui(): Boolean = currentGui.get() != null
@@ -272,11 +252,7 @@ object Client {
      */
     @JvmStatic
     fun showTitle(title: String?, subtitle: String?, fadeIn: Int, time: Int, fadeOut: Int) {
-        //#if MC<26.2
-        //$$getMinecraft().gui
-        //#else
         getMinecraft().gui.hud
-        //#endif
             .apply {
                 setTimes(fadeIn, time, fadeOut)
                 if (title != null) {
@@ -320,7 +296,7 @@ object Client {
             .options
             .keyMappings
             .find {
-                asMixin<KeyMappingAccessor>().key.value == keyCode
+                it.asMixin<KeyMappingAccessor>().key.value == keyCode
             }?.let(::KeyBind)
     }
 
@@ -351,7 +327,7 @@ object Client {
         return KeyBind.getKeyBinds()
             .find { it.getDescription() == description }
             ?: getMinecraft().options.keyMappings
-                .find { it.saveString() == description }
+                .find { it.name == description }
                 ?.let(::KeyBind)
     }
 
@@ -368,19 +344,11 @@ object Client {
          *
          * @return the Minecraft gui
          */
-        //#if MC<26.2
-        //$$fun get(): Screen? = getMinecraft().screen
-        //#else
         fun get(): Screen? = getMinecraft().gui.screen()
-        //#endif
 
         fun set(screen: Screen?) {
             scheduleTask {
-                //#if MC<26.2
-                //$$getMinecraft().setScreen(screen)
-                //#else
                 getMinecraft().gui.setScreen(screen)
-                //#endif
             }
         }
 
@@ -411,14 +379,8 @@ object Client {
     }
 
     class CameraWrapper {
-        //#if MC<26.2
-        //$$fun getX(): Double = getMinecraft().gameRenderer.mainCamera.position().x
-        //$$fun getY(): Double = getMinecraft().gameRenderer.mainCamera.position().y
-        //$$fun getZ(): Double = getMinecraft().gameRenderer.mainCamera.position().z
-        //#else
         fun getX(): Double = getMinecraft().gameRenderer.mainCamera().position().x
         fun getY(): Double = getMinecraft().gameRenderer.mainCamera().position().y
         fun getZ(): Double = getMinecraft().gameRenderer.mainCamera().position().z
-        //#endif
     }
 }

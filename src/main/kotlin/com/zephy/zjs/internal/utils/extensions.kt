@@ -11,12 +11,10 @@ import java.net.URLEncoder
 import java.nio.charset.Charset
 import kotlin.reflect.KClass
 
-//#if MC>=26.2
 import net.minecraft.world.scores.TeamColor
-//#endif
 
 fun String.toIdentifier(): Identifier {
-    return Identifier.withDefaultNamespace(if (':' in this) this else "minecraft:$this")
+    return Identifier.parse(this)
 }
 
 fun String.urlEncode() = URLEncoder.encode(this, Charset.defaultCharset())
@@ -60,9 +58,7 @@ fun TextColor.toLegacyFormatting(): String =
 fun TextColor.toChatFormatting(): ChatFormatting =
     TextColorUtils.toChatFormatting(this) ?: ChatFormatting.WHITE
 
-//#if MC>=26.2
 fun TeamColor.toLegacyFormatting(): String =
     this.toChatFormatting().toString()
 fun TeamColor.toChatFormatting(): ChatFormatting =
     TextColorUtils.toChatFormatting(this.textColor()) ?: ChatFormatting.WHITE
-//#endif

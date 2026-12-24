@@ -48,7 +48,7 @@ internal class ModifyReceiverGenerator(
             visit("method", listOf(signature.targetMethod.toFullDescriptor()))
             visit("at", Utils.createAtAnnotation(modifyReceiver.at))
             if (modifyReceiver.slice != null) {
-                visit("slice", listOf(modifyReceiver.slice.map(Utils::createSliceAnnotation)))
+                visit("slice", modifyReceiver.slice.map(Utils::createSliceAnnotation))
             }
             if (modifyReceiver.require != null) {
                 visit("require", modifyReceiver.require)

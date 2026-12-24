@@ -1,5 +1,6 @@
 package com.zephy.zjs.engine
 
+import com.zephy.zjs.internal.engine.module.ModuleOwnership
 import com.zephy.zjs.internal.launch.IInjector
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.SwitchPoint
@@ -10,6 +11,11 @@ data class MixinCallback(internal val id: Int, internal val injector: IInjector)
     internal var invalidator = SwitchPoint()
 
     fun attach(method: Any) {
+        val owner = ModuleOwnership.ownerFor(method)
+        if (owner == null) attachNow(method) else owner.runWhenLive { attachNow(method) }
+    }
+
+    private fun attachNow(method: Any) {
         this.method = method
 
         // The target method of this mixin has changed, so we need to re-initialize the invokedynamic instruction tied

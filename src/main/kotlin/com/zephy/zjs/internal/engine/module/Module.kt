@@ -14,6 +14,7 @@ class Module(val name: String, var metadata: ModuleMetadata, val folder: File) {
         var collapsed = true
         var x = 0
         var y = 0
+        var width = 0
         var description = Text(metadata.description ?: "No description provided in the metadata")
     }
 
@@ -25,8 +26,7 @@ class Module(val name: String, var metadata: ModuleMetadata, val folder: File) {
     ): Int {
         gui.x = x
         gui.y = y
-
-        drawContext.pose().pushMatrix()
+        gui.width = width
 
         drawContext.fill(x, y, x + width, y + 13, 0xaa000000.toInt())
         drawContext.text(
@@ -60,23 +60,24 @@ class Module(val name: String, var metadata: ModuleMetadata, val folder: File) {
                 )
             }
 
-            drawContext.text(
-                RenderUtils.getTextRenderer(),
-                ChatLib.addColor(
-                    if (metadata.isRequired && requiredBy.isNotEmpty()) {
-                        "&8required by $requiredBy"
-                    } else {
-                        "&4[delete]"
-                    },
-                ),
-                x + 3,
-                y + gui.description.getHeight() + 15,
-                -1
-            )
+            if (requiredBy.isNotEmpty()) {
+                drawContext.text(
+                    RenderUtils.getTextRenderer(),
+                    ChatLib.addColor("&8required by ${requiredBy.joinToString()}"),
+                    x + 3,
+                    y + gui.description.getHeight() + 15,
+                    -1
+                )
+            }
 
-            drawContext.pose().popMatrix()
             gui.description.getHeight() + 27
         }
+    }
+
+    fun mouseClicked(mouseX: Double, mouseY: Double): Boolean {
+        if (mouseX < gui.x || mouseX >= gui.x + gui.width || mouseY < gui.y || mouseY >= gui.y + 13) return false
+        gui.collapsed = !gui.collapsed
+        return true
     }
 
     override fun toString() = "Module{name=$name,version=${metadata.version}}"

@@ -4,12 +4,13 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 import org.spongepowered.asm.mixin.transformer.ClassInfo
 import org.spongepowered.asm.service.MixinService
+import java.util.concurrent.ConcurrentHashMap
 
 object Mappings {
     // If this is changed, also change the Java.type function in mixinProvidedLibs.js
     internal val mappedPackages = setOf("Lnet/minecraft/", "Lcom/mojang/blaze3d/")
 
-    val mappedClassMap = mutableMapOf<String, MappedClass>()
+    val mappedClassMap = ConcurrentHashMap<String, MappedClass>()
 
     internal fun getMappedClass(className: String): MappedClass? {
         val name = normalizeClassName(className)
@@ -112,14 +113,14 @@ object Mappings {
             methods[name]?.let { return it }
             if (classInfo == null) return null
 
-            val superClass = mappedClassMap[classInfo.superName]
+            val superClass = classInfo.superName?.let(::getMappedClass)
             if (superClass != null) {
                 return superClass.findMethods(name, classInfo.superClass)
             }
 
             val inherited = mutableListOf<MappedMethod>()
             for (itf in classInfo.interfaces) {
-                mappedClassMap[itf]?.findMethods(name, null)?.let { inherited += it }
+                getMappedClass(itf)?.findMethods(name, null)?.let { inherited += it }
             }
 
             return if (inherited.isEmpty()) null else inherited

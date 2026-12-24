@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.Container
 import net.minecraft.world.Nameable
+import net.minecraft.world.item.ItemStack
 
 class Inventory {
     val inventory: Container?
@@ -68,7 +69,7 @@ class Inventory {
      * @param item the item to check for
      * @return whether the inventory contains the item
      */
-    fun contains(item: ZItem) = getItems().contains(item)
+    fun contains(item: ZItem) = indexOf(item) != -1
 
     /**
      * Checks whether the inventory contains an item with ID.
@@ -85,7 +86,7 @@ class Inventory {
      * @param item the item to check for
      * @return the index of the given item
      */
-    fun indexOf(item: ZItem) = getItems().indexOf(item)
+    fun indexOf(item: ZItem) = getItems().indexOfFirst { it != null && ItemStack.matches(it.mcValue, item.mcValue) }
 
     /**
      * Gets the index of any item in the inventory with matching ID, and returns the slot number.

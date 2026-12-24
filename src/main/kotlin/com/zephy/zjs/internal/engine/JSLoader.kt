@@ -9,6 +9,10 @@ import com.zephy.zjs.engine.printToConsole
 import com.zephy.zjs.engine.printTraceToConsole
 import com.zephy.zjs.internal.JsonStringifyGuard
 import com.zephy.zjs.internal.engine.module.Module
+import com.zephy.zjs.internal.engine.module.ModuleInstance
+import com.zephy.zjs.internal.engine.module.ModuleLinker
+import com.zephy.zjs.internal.engine.module.ModuleOwnership
+import com.zephy.zjs.internal.engine.module.ModuleRegistry
 import com.zephy.zjs.internal.launch.IInjector
 import com.zephy.zjs.internal.launch.Mixin
 import com.zephy.zjs.internal.launch.MixinDetails
@@ -16,8 +20,11 @@ import org.apache.commons.io.FileUtils
 import org.mozilla.javascript.Callable
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.ImporterTopLevel
+import org.mozilla.javascript.Script
 import org.mozilla.javascript.ScriptRuntime
 import org.mozilla.javascript.Scriptable
+import org.mozilla.javascript.commonjs.module.ModuleScope
+import org.mozilla.javascript.commonjs.module.ModuleScript
 import org.mozilla.javascript.commonjs.module.ModuleScriptProvider
 import org.mozilla.javascript.commonjs.module.Require
 import org.mozilla.javascript.commonjs.module.provider.StrongCachingModuleScriptProvider
@@ -42,7 +49,7 @@ object JSLoader {
     private lateinit var moduleScope: Scriptable
     private lateinit var evalScope: Scriptable
     private lateinit var require: ZRequire
-    private lateinit var moduleProvider: ModuleScriptProvider
+    private val requireLock = Any()
 
     private var mixinLibsLoaded = false
     private var mixinsFinalized = false
@@ -56,7 +63,7 @@ object JSLoader {
         MethodType.methodType(Any::class.java, Callable::class.java, Array<Any?>::class.java),
     )
 
-    fun setup(jars: List<URL>) {
+    fun setup(modules: List<Module>, jars: List<URL>) {
         // Ensure all active mixins are invalidated
         // TODO: It would be nice to do this, but it's possible to have a @Redirect or similar
         //       mixin try to call it's handler between when we start loading and when we finish
@@ -66,11 +73,10 @@ object JSLoader {
         JSContextFactory.addAllURLs(jars)
 
         val cx = JSContextFactory.enterContext()
-        val sourceProvider = UrlModuleSourceProvider(listOf(ZJS.MODULES_FOLDER.toURI()), listOf())
-        moduleProvider = StrongCachingModuleScriptProvider(sourceProvider)
         moduleScope = ImporterTopLevel(cx)
         evalScope = ImporterTopLevel(cx)
-        require = ZRequire(moduleProvider)
+        require = ZRequire(null)
+        ModuleRegistry.reset(modules, modules.associate { it.name to createInstance(it, ModuleInstance.State.LIVE) })
         require.install(moduleScope)
         require.install(evalScope)
         JsonStringifyGuard.install(moduleScope)
@@ -78,6 +84,26 @@ object JSLoader {
         Context.exit()
 
         mixinLibsLoaded = false
+    }
+
+    private fun createInstance(module: Module, state: ModuleInstance.State) =
+        ModuleInstance(module.name, state).also { it.require = ZRequire(it) }
+
+    internal fun loadCopy(module: Module, jars: List<URL>, otherFiles: Collection<URI>): ModuleInstance = wrapInContext {
+        JSContextFactory.addAllURLs(jars)
+
+        val copy = createInstance(module, ModuleInstance.State.LOADING)
+        val require = copy.require as ZRequire
+        try {
+            currentModuleName.set(module.name)
+            module.metadata.entry?.let { require.loadZModule(module.name, File(module.folder, it).toURI()) }
+            otherFiles.filter { File(it).isFile }.forEach { require.loadZModule(it.toString(), it) }
+        } catch (e: Throwable) {
+            copy.recordFailure(e)
+        } finally {
+            currentModuleName.remove()
+        }
+        copy
     }
 
     internal fun mixinSetup(modules: List<Module>): Map<Mixin, MixinDetails> {
@@ -138,6 +164,17 @@ object JSLoader {
         return list != null && list.isNotEmpty()
     }
 
+    internal fun execOwned(type: ITriggerType, owners: Collection<ModuleInstance>) {
+        val list = triggers[type]?.filter { it.owner in owners } ?: return
+        wrapInContext {
+            list.forEach { it.trigger(emptyArray()) }
+        }
+    }
+
+    internal fun removeOwnedTriggers(owners: Collection<ModuleInstance>) {
+        triggers.values.forEach { list -> list.removeIf { it.owner in owners } }
+    }
+
     fun exec(type: ITriggerType, args: Array<out Any?>) {
         val list = triggers[type] ?: return
         if (list.isEmpty()) return
@@ -147,6 +184,7 @@ object JSLoader {
     }
 
     fun addTrigger(trigger: Trigger) {
+        if (trigger.owner?.state == ModuleInstance.State.RETIRED) return
         triggers.getOrPut(trigger.type, ::ConcurrentSkipListSet).add(trigger)
     }
 
@@ -198,14 +236,16 @@ object JSLoader {
 
     fun invoke(method: Callable, args: Array<out Any?>, thisObj: Scriptable = moduleScope): Any? {
         return wrapInContext {
-            Context.jsToJava(method.call(it, moduleScope, thisObj, args), Any::class.java)
+            ModuleOwnership.runAs(ModuleOwnership.current() ?: ModuleOwnership.ofFunction(method)) {
+                Context.jsToJava(method.call(it, moduleScope, thisObj, args), Any::class.java)
+            }
         }
     }
 
     fun trigger(trigger: Trigger, method: Any, args: Array<out Any?>) {
         try {
             require(method is Callable) { "Need to pass actual function to the register function, not the name!" }
-            invoke(method, args)
+            ModuleOwnership.runAs(trigger.owner) { invoke(method, args) }
         } catch (e: Throwable) {
             e.printTraceToConsole(trigger.errorContext())
             removeTrigger(trigger)
@@ -216,6 +256,15 @@ object JSLoader {
     fun getModulePath(): String? {
         val name = currentModuleName.get() ?: return null
         return File(ZJS.MODULES_FOLDER, name).absolutePath
+    }
+
+    @JvmStatic
+    fun keepOnReload(name: String, holder: Any): Any {
+        val instance = ModuleOwnership.current() ?: return holder
+        val running = if (instance.isLoading) ModuleRegistry.live(instance.name) else null
+        val kept = running?.kept?.get(name) ?: holder
+        instance.kept[name] = kept
+        return kept
     }
 
     private fun loadMixinLibs() {
@@ -332,13 +381,20 @@ object JSLoader {
     }
 
     private class ZRequire(
-        moduleProvider: ModuleScriptProvider,
-    ) : Require(Context.getContext(), moduleScope, moduleProvider, null, null, false) {
+        private val instance: ModuleInstance?,
+    ) : Require(Context.getContext(), moduleScope, createProvider(instance), null, null, false) {
         private val modulesDir = ZJS.MODULES_FOLDER.canonicalFile
         private val modulesBaseUri = modulesDir.toURI()
+        private val loaded = ConcurrentHashMap<String, Scriptable>()
 
         fun loadZModule(cachedName: String, uri: URI): Scriptable =
             getExportedModuleInterface(Context.getContext(), cachedName, uri, modulesBaseUri, false)
+
+        override fun call(cx: Context, scope: Scriptable, thisObj: Scriptable?, args: Array<out Any?>?): Any? {
+            val exports = super.call(cx, scope, thisObj, args)
+            ModuleLinker.recordImport(thisObj, exports)
+            return exports
+        }
 
         override fun getExportedModuleInterface(
             cx: Context,
@@ -348,11 +404,40 @@ object JSLoader {
             isMain: Boolean,
         ): Scriptable {
             val resolved = resolveCanonicalFile(id, uri)
-            if (resolved != null) {
-                val canonicalUri = resolved.toURI()
-                return super.getExportedModuleInterface(cx, canonicalUri.toString(), canonicalUri, modulesBaseUri, isMain)
+                ?: return super.getExportedModuleInterface(cx, id, uri, base, isMain)
+            return requireFor(resolved).load(cx, resolved.toURI(), isMain)
+        }
+
+        private fun requireFor(file: File): ZRequire {
+            val name = ModuleRegistry.moduleOf(file)
+            if (name == instance?.name) return this
+            if (name == null) return require
+
+            instance?.imports?.add(name)
+            return ModuleRegistry.live(name)?.require as ZRequire? ?: require
+        }
+
+        private fun load(cx: Context, uri: URI, isMain: Boolean): Scriptable {
+            val id = uri.toString()
+            loaded[id]?.let { return it }
+
+            synchronized(requireLock) {
+                val key = this to id
+                loadDepth++
+                try {
+                    return super.getExportedModuleInterface(cx, id, uri, modulesBaseUri, isMain).also {
+                        justLoaded[key] = it
+                    }
+                } catch (e: Throwable) {
+                    justLoaded.remove(key)
+                    throw e
+                } finally {
+                    if (--loadDepth == 0) {
+                        justLoaded.forEach { (key, exports) -> key.first.loaded[key.second] = exports }
+                        justLoaded.clear()
+                    }
+                }
             }
-            return super.getExportedModuleInterface(cx, id, uri, base, isMain)
         }
 
         private fun resolveCanonicalFile(id: String, uri: URI?): File? {
@@ -368,6 +453,53 @@ object JSLoader {
                 else -> return null
             }
             return file.canonicalFile
+        }
+
+        companion object {
+            private var loadDepth = 0
+            private val justLoaded = LinkedHashMap<Pair<ZRequire, String>, Scriptable>()
+
+            private fun createProvider(instance: ModuleInstance?): ModuleScriptProvider {
+                val sourceProvider = UrlModuleSourceProvider(listOf(ZJS.MODULES_FOLDER.toURI()), listOf())
+                val provider = StrongCachingModuleScriptProvider(sourceProvider)
+                return if (instance == null) provider else OwnedScriptProvider(provider, instance)
+            }
+        }
+    }
+
+    private class OwnedScriptProvider(
+        private val provider: ModuleScriptProvider,
+        private val instance: ModuleInstance,
+    ) : ModuleScriptProvider {
+        override fun getModuleScript(
+            cx: Context,
+            moduleId: String,
+            moduleUri: URI?,
+            baseUri: URI?,
+            paths: Scriptable?,
+        ): ModuleScript? = recordFailure {
+            provider.getModuleScript(cx, moduleId, moduleUri, baseUri, paths)
+        }?.let { module ->
+            val script = Script { context, scope ->
+                ModuleOwnership.tagScope(scope, instance)
+                instance.addFile(module.uri, ModuleInstance.LoadedFile(scope as ModuleScope))
+                ModuleOwnership.runAs(instance, isLoadingFile = true) {
+                    try {
+                        recordFailure { module.script.exec(context, scope) }
+                    } catch (e: Throwable) {
+                        instance.removeFile(module.uri)
+                        throw e
+                    }
+                }
+            }
+            ModuleScript(script, module.uri, module.base)
+        }
+
+        private inline fun <T> recordFailure(block: () -> T): T = try {
+            block()
+        } catch (e: Throwable) {
+            instance.recordFailure(e)
+            throw e
         }
     }
 }

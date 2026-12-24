@@ -194,7 +194,7 @@ open class ZEntity(override val mcValue: Entity) : ZWrapper<Entity> {
     fun getLookVector(partialTicks: Float = RenderUtils.partialTicks) = mcValue.getViewVector(partialTicks)
 
     @JvmOverloads
-    fun getEyePosition(partialTicks: Float = RenderUtils.partialTicks) = mcValue.eyePosition
+    fun getEyePosition(partialTicks: Float = RenderUtils.partialTicks) = mcValue.getEyePosition(partialTicks)
 
     fun isSneaking() = mcValue.isCrouching
 

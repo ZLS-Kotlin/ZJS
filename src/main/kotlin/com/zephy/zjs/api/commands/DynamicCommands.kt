@@ -82,13 +82,9 @@ import net.minecraft.server.permissions.PermissionSet
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
 
-//#if MC<26.2
-//$$import net.minecraft.commands.arguments.ColorArgument
-//#else
 import net.minecraft.commands.arguments.TeamColorArgument
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
-//#endif
 
 //#if MC<26.4
 //$$import net.minecraft.commands.SharedSuggestionProvider as SuggestionContext
@@ -309,14 +305,14 @@ object DynamicCommands : CommandCollection() {
      */
     @JvmStatic
     @JvmOverloads
-    fun double(min: Double = Double.MIN_VALUE, max: Double = Double.MAX_VALUE): DoubleArgumentType = DoubleArgumentType.doubleArg(min, max)
+    fun double(min: Double = -Double.MAX_VALUE, max: Double = Double.MAX_VALUE): DoubleArgumentType = DoubleArgumentType.doubleArg(min, max)
 
     /**
      * @see <a href="https://minecraft.wiki/w/Argument_types#brigadier:float">brigadier:float</a>
      */
     @JvmStatic
     @JvmOverloads
-    fun float(min: Float = Float.MIN_VALUE, max: Float = Float.MAX_VALUE): FloatArgumentType = FloatArgumentType.floatArg(min, max)
+    fun float(min: Float = -Float.MAX_VALUE, max: Float = Float.MAX_VALUE): FloatArgumentType = FloatArgumentType.floatArg(min, max)
 
     /**
      * @see <a href="https://minecraft.wiki/w/Argument_types#brigadier:integer">brigadier:integer</a>
@@ -404,11 +400,7 @@ object DynamicCommands : CommandCollection() {
      * @see <a href="https://minecraft.wiki/w/Argument_types#minecraft:color">minecraft:color</a>
      */
     @JvmStatic
-    //#if MC<26.2
-    //$$fun color() = ColorArgument.color()
-    //#else
     fun color() = TeamColorArgument.teamColor()
-    //#endif
 
     /**
      * @see <a href="https://minecraft.wiki/w/Argument_types#minecraft:column_pos">minecraft:column_pos</a>
@@ -734,7 +726,9 @@ object DynamicCommands : CommandCollection() {
     @JvmStatic
     fun error(reader: ImmutableStringReader, message: TextComponent): Nothing = throw SimpleCommandExceptionType(message).createWithContext(reader)
 
-    @Suppress("NULL_FOR_NONNULL_TYPE")
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> missing(): T = null as T
+
     private fun getMockCommandSource(): CommandSourceStack {
         return CommandSourceStack(
             object : CommandSource {
@@ -750,19 +744,15 @@ object DynamicCommands : CommandCollection() {
             },
             ZPlayer.getBlockPos().toVec3d(),
             ZPlayer.getRotation(),
-            //#if MC<26.3
-            //$$null,
-            //#else
-            null as ServerLevel,
-            //#endif
+            missing<ServerLevel>(),
             PermissionSet.NO_PERMISSIONS,
             //#if MC<26.3
             //$$ZPlayer.getName(),
             //$$ZPlayer.getDisplayName(),
-            //$$null,
+            //$$missing<MinecraftServer>(),
             //$$ZPlayer.toMC(),
             //#else
-            null as MinecraftServer,
+            missing<MinecraftServer>(),
             ZPlayer.toMC() as Entity,
             //#endif
         )
@@ -837,14 +827,14 @@ object DynamicCommands : CommandCollection() {
             if (!mixed.includesEntities) return getPlayers()
 
             if (mixed.playerName != null) {
-                val entity = World.getAllEntitiesOfType(ZPlayer::class.java).find {
-                    it.getName() == mixed.playerName
+                val entity = World.getAllPlayers().find {
+                    it.mcValue.gameProfile.name == mixed.playerName
                 }
                 return listOfNotNull(entity)
             }
 
             if (mixed.entityUUID != null) {
-                val entity = World.getAllEntitiesOfType(ZPlayer::class.java).find {
+                val entity = World.getAllEntities().find {
                     it.getUUID() == mixed.entityUUID
                 }
                 return listOfNotNull(entity)
@@ -864,19 +854,17 @@ object DynamicCommands : CommandCollection() {
 
         fun getPlayers(): List<PlayerMP> {
             if (mixed.playerName != null) {
-                val entity = World.getAllEntitiesOfType(ZPlayer::class.java).find {
-                    it.getName() == mixed.playerName
+                val entity = World.getAllPlayers().find {
+                    it.mcValue.gameProfile.name == mixed.playerName
                 }
-                @Suppress("UNCHECKED_CAST")
-                return listOfNotNull(entity) as List<PlayerMP>
+                return listOfNotNull(entity)
             }
 
             if (mixed.entityUUID != null) {
-                val entity = World.getAllEntitiesOfType(ZPlayer::class.java).find {
+                val entity = World.getAllPlayers().find {
                     it.getUUID() == mixed.entityUUID
                 }
-                @Suppress("UNCHECKED_CAST")
-                return listOfNotNull(entity) as List<PlayerMP>
+                return listOfNotNull(entity)
             }
 
             val position = mixed.position.apply(ZPlayer.getBlockPos().toVec3d())

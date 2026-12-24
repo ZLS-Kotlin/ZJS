@@ -65,11 +65,11 @@ object NBT {
         return when (this) {
             is NativeObject -> CompoundTag().apply {
                 entries.forEach { entry ->
-                    put(entry.key.toString(), entry.value.toNBT(options))
+                    entry.value?.let { put(entry.key.toString(), it.toNBT(options)) }
                 }
             }
             is NativeArray -> {
-                val normalized = map { it?.toNBT(options) }
+                val normalized = mapNotNull { it?.toNBT(options) }
 
                 if (!preferArraysOverLists || normalized.isEmpty()) {
                     return ListTag().apply { addAll(normalized) }
@@ -115,20 +115,19 @@ object NBT {
         val number = res[1]
         val suffix = res[2]
 
-        return when (suffix.lowercase()) {
-            "" -> {
-                if (number.contains(".")) {
-                    DoubleTag.valueOf(number.toDouble())
-                } else {
-                    IntTag.valueOf(number.toInt())
-                }
+        val tag = when (suffix.lowercase()) {
+            "" -> if (number.contains(".")) {
+                DoubleTag.valueOf(number.toDouble())
+            } else {
+                number.toIntOrNull()?.let(IntTag::valueOf) ?: number.toLongOrNull()?.let(LongTag::valueOf)
             }
-            "b" -> ByteTag.valueOf(number.toByte())
-            "s" -> ShortTag.valueOf(number.toShort())
-            "l" -> LongTag.valueOf(number.toLong())
+            "b" -> number.toByteOrNull()?.let(ByteTag::valueOf)
+            "s" -> number.toShortOrNull()?.let(ShortTag::valueOf)
+            "l" -> number.toLongOrNull()?.let(LongTag::valueOf)
             "f" -> FloatTag.valueOf(number.toFloat())
             "d" -> DoubleTag.valueOf(number.toDouble())
-            else -> StringTag.valueOf(nbtData)
+            else -> null
         }
+        return tag ?: StringTag.valueOf(nbtData)
     }
 }

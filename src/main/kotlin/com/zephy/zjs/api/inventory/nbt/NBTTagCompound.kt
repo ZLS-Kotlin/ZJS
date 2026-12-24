@@ -2,10 +2,7 @@ package com.zephy.zjs.api.inventory.nbt
 
 import com.zephy.zjs.internal.mixins.CompoundTagAccessor
 import com.zephy.zjs.internal.utils.asMixin
-import net.minecraft.nbt.ByteArrayTag
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.IntArrayTag
-import net.minecraft.nbt.LongArrayTag
 import net.minecraft.nbt.Tag
 import org.mozilla.javascript.NativeObject
 
@@ -37,29 +34,31 @@ class NBTTagCompound(override val mcValue: CompoundTag) : NBTBase(mcValue) {
 
     fun getTagId(key: String) = mcValue.get(key)?.type
 
-    fun getByte(key: String) = mcValue.getByte(key)
+    fun getByte(key: String) = mcValue.getByteOr(key, 0)
 
-    fun getShort(key: String) = mcValue.getShort(key)
+    fun getShort(key: String) = mcValue.getShortOr(key, 0)
 
-    fun getInteger(key: String) = mcValue.getInt(key)
+    fun getInteger(key: String) = mcValue.getIntOr(key, 0)
 
-    fun getLong(key: String) = mcValue.getLong(key)
+    fun getLong(key: String) = mcValue.getLongOr(key, 0L)
 
-    fun getFloat(key: String) = mcValue.getFloat(key)
+    fun getFloat(key: String) = mcValue.getFloatOr(key, 0f)
 
-    fun getDouble(key: String) = mcValue.getDouble(key)
+    fun getDouble(key: String) = mcValue.getDoubleOr(key, 0.0)
 
-    fun getString(key: String) = mcValue.getString(key)
+    fun getString(key: String) = mcValue.getStringOr(key, "")
 
-    fun getByteArray(key: String) = mcValue.getByteArray(key)
+    fun getByteArray(key: String): ByteArray = mcValue.getByteArray(key).orElseGet { ByteArray(0) }
 
-    fun getIntArray(key: String) = mcValue.getIntArray(key)
+    fun getIntArray(key: String): IntArray = mcValue.getIntArray(key).orElseGet { IntArray(0) }
 
-    fun getBoolean(key: String) = mcValue.getBoolean(key)
+    fun getLongArray(key: String): LongArray = mcValue.getLongArray(key).orElseGet { LongArray(0) }
 
-    fun getCompoundTag(key: String) = NBTTagCompound(mcValue.getCompound(key).get())
+    fun getBoolean(key: String) = mcValue.getBooleanOr(key, false)
 
-    fun getTagList(key: String) = NBTTagList(mcValue.getList(key).get())
+    fun getCompoundTag(key: String) = NBTTagCompound(mcValue.getCompoundOrEmpty(key))
+
+    fun getTagList(key: String) = NBTTagList(mcValue.getListOrEmpty(key))
 
     fun get(key: String, type: NBTDataType, tagType: Int?): Any? {
         return when (type) {
@@ -69,34 +68,10 @@ class NBTTagCompound(override val mcValue: CompoundTag) : NBTBase(mcValue) {
             NBTDataType.LONG -> getLong(key)
             NBTDataType.FLOAT -> getFloat(key)
             NBTDataType.DOUBLE -> getDouble(key)
-            NBTDataType.STRING -> {
-                if (mcValue.contains(key)) {
-                    tagMap[key]?.let { NBTBase(it).toString() }
-                } else {
-                    null
-                }
-            }
-            NBTDataType.BYTE_ARRAY -> {
-                if (mcValue.contains(key)) {
-                    (tagMap[key] as ByteArrayTag).asByteArray
-                } else {
-                    null
-                }
-            }
-            NBTDataType.INT_ARRAY -> {
-                if (mcValue.contains(key)) {
-                    (tagMap[key] as IntArrayTag).asIntArray
-                } else {
-                    null
-                }
-            }
-            NBTDataType.LONG_ARRAY -> {
-                if (mcValue.contains(key)) {
-                    (tagMap[key] as LongArrayTag).asLongArray
-                } else {
-                    null
-                }
-            }
+            NBTDataType.STRING -> tagMap[key]?.let { tag -> tag.asString().orElseGet { tag.toString() } }
+            NBTDataType.BYTE_ARRAY -> mcValue.getByteArray(key).orElse(null)
+            NBTDataType.INT_ARRAY -> mcValue.getIntArray(key).orElse(null)
+            NBTDataType.LONG_ARRAY -> mcValue.getLongArray(key).orElse(null)
             NBTDataType.BOOLEAN -> getBoolean(key)
             NBTDataType.COMPOUND_TAG -> getCompoundTag(key)
             NBTDataType.TAG_LIST -> getTagList(key)

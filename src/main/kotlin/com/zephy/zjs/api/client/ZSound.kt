@@ -74,14 +74,10 @@ class ZSound(private val config: NativeObject) {
 
         ZJS.sounds.add(this)
 
-        val soundManagerAccessor = Client.getMinecraft().soundManager.asMixin<SoundManagerAccessor>()
         val soundFile = File(ZJS.ASSETS_FOLDER_PATH, source)
         if (soundFile.exists()) {
             isCustom = true
             identifier = makeIdentifier(source)
-            val resource = Resource(CTResourcePack, soundFile::inputStream, ResourceMetadata::EMPTY)
-            soundManagerAccessor.soundCache[identifier.withPrefix("sounds/").withSuffix(".ogg")] =
-                resource
         } else {
             identifier = Identifier.parse(source)
         }
@@ -97,16 +93,6 @@ class ZSound(private val config: NativeObject) {
             false,
             soundData.attenuation,
         )
-
-        if (isCustom) {
-            //#if MC<26.4
-            //$$soundManagerAccessor.registry[identifier] = WeighedSoundEvents(identifier, null).apply {
-            //#else
-            soundManagerAccessor.registry[identifier] = WeighedSoundEvents(null).apply {
-            //#endif
-                addSound(sound)
-            }
-        }
 
         val initialData = soundData
         soundData = BootstrappedSoundData(sound, soundImpl)
@@ -124,12 +110,33 @@ class ZSound(private val config: NativeObject) {
         soundData.pitch = initialData.pitch
     }
 
+    private fun registerCustomSound() {
+        if (!isCustom) return
+
+        val soundManagerAccessor = Client.getMinecraft().soundManager.asMixin<SoundManagerAccessor>()
+        if (identifier in soundManagerAccessor.registry) return
+
+        val soundFile = File(ZJS.ASSETS_FOLDER_PATH, source)
+        soundManagerAccessor.soundCache[cacheKey()] =
+            Resource(CTResourcePack, soundFile::inputStream, ResourceMetadata::EMPTY)
+        //#if MC<26.4
+        //$$soundManagerAccessor.registry[identifier] = WeighedSoundEvents(identifier, null).apply {
+        //#else
+        soundManagerAccessor.registry[identifier] = WeighedSoundEvents(null).apply {
+        //#endif
+            addSound(sound)
+        }
+    }
+
+    private fun cacheKey() = identifier.withPrefix("sounds/").withSuffix(".ogg")
+
     fun destroy() {
+        if (!::sound.isInitialized) return
         stop()
         if (isCustom) {
             val soundManagerAccessor = Client.getMinecraft().soundManager.asMixin<SoundManagerAccessor>()
             soundManagerAccessor.registry.remove(identifier)
-            soundManagerAccessor.soundCache.remove(identifier)
+            soundManagerAccessor.soundCache.remove(cacheKey())
         }
     }
 
@@ -270,6 +277,7 @@ class ZSound(private val config: NativeObject) {
         // source for the sound. If we have previously paused, we avoid all that setup
         // and instead directly invoke the play method from OpenAL via Source.play
         if (!isPaused) {
+            registerCustomSound()
             soundSystem.playDelayed(soundImpl, delay)
         } else {
             Client.scheduleTask(delay) {

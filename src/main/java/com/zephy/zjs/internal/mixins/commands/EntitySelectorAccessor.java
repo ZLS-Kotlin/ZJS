@@ -14,11 +14,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-//#if MC<26.2
-//$$import net.minecraft.advancements.criterion.MinMaxBounds;
-//#else
 import net.minecraft.advancements.predicates.MinMaxBounds;
-//#endif
 
 @Mixin(EntitySelector.class)
 public interface EntitySelectorAccessor {

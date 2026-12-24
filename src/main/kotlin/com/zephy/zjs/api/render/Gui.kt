@@ -230,7 +230,6 @@ class Gui @JvmOverloads constructor(
     override fun onScreenClose() {
         super.onScreenClose()
         onClosed?.trigger(arrayOf(this))
-        Client.currentGui.set(null)
     }
 
     /**
@@ -278,13 +277,11 @@ class Gui @JvmOverloads constructor(
         @Suppress("UNCHECKED_CAST")
         val drawContexts = drawContextsField.get(this) as List<GuiGraphicsExtractor>
         val currentDrawContext = drawContexts.last()
-        RenderUtils.pushMatrix(UMatrixStack(currentDrawContext.pose()))
-        RenderUtils.partialTicks = partialTicks
         this.mouseX = mouseX
         this.mouseY = mouseY
-        onDraw?.trigger(arrayOf(currentDrawContext, mouseX, mouseY, partialTicks))
-
-        RenderUtils.popMatrix()
+        RenderUtils.withMatrix(UMatrixStack(currentDrawContext.pose()), partialTicks) {
+            onDraw?.trigger(arrayOf(currentDrawContext, mouseX, mouseY, partialTicks))
+        }
     }
 
     /**

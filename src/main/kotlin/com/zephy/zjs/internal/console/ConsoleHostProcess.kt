@@ -18,7 +18,9 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.URLClassLoader
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
+import kotlin.concurrent.withLock
 import kotlin.io.path.Path
 import net.minecraft.resources.Identifier
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
@@ -39,14 +41,16 @@ import org.zephy.zkeys.ZKeys
  *
  */
 object ConsoleHostProcess : Initializer {
-    private val lock = Any()
-    private var socketOut: PrintWriter? = null
+    private const val MAX_PENDING_MESSAGES = 5000
+
+    private val lock = ReentrantLock()
+    private val messageAdded = lock.newCondition()
     private var process: Process? = null
 
     // We will buffer all message that are attempted to be sent until we connect to a
     // client socket. This allows us to handle early events (e.g. errors that happen during
     // dynamic mixin application)
-    private val pendingMessages = mutableListOf<H2CMessage>()
+    private val pendingMessages = ArrayDeque<H2CMessage>()
 
     init {
         thread(isDaemon = true, name = "${ZJS.MOD_NAME} Console Host") { hostMain() }
@@ -99,7 +103,7 @@ object ConsoleHostProcess : Initializer {
             .apply {
                 environment()["CLASSPATH"] = urls
             }.start()
-        synchronized(lock) { process = started }
+        lock.withLock { process = started }
 
         server.use {
             while (started.isAlive) {
@@ -113,30 +117,42 @@ object ConsoleHostProcess : Initializer {
                             this::class.java.getResourceAsStream("/assets/${ZJS.MOD_ID}/FiraCode-Regular.otf")?.readAllBytes(),
                         )
 
-                        synchronized(lock) {
-                            out.println(Json.encodeToString<H2CMessage>(initMessage))
-                            pendingMessages.forEach { out.println(Json.encodeToString(it)) }
-                            pendingMessages.clear()
-                            socketOut = out
-                        }
+                        out.println(Json.encodeToString<H2CMessage>(initMessage))
 
-                        while (true) {
-                            val messageText = socketIn.readLine() ?: break
-                            when (val message = Json.decodeFromString<C2HMessage>(messageText)) {
-                                is EvalTextMessage -> {
-                                    val result = JSLoader.eval(message.string) ?: continue
-                                    trySendMessage(EvalResultMessage(message.id, result))
+                        val writer = thread(isDaemon = true, name = "${ZJS.MOD_NAME} Console Writer") { writeMessages(out) }
+                        try {
+                            while (true) {
+                                val messageText = socketIn.readLine() ?: break
+                                when (val message = Json.decodeFromString<C2HMessage>(messageText)) {
+                                    is EvalTextMessage -> {
+                                        val result = JSLoader.eval(message.string) ?: continue
+                                        trySendMessage(EvalResultMessage(message.id, result))
+                                    }
+                                    ReloadZJSMessage -> Client.scheduleTask { ZJS.reloadModules() }
                                 }
-                                ReloadZJSMessage -> Client.scheduleTask { ZJS.reloadModules() }
                             }
+                        } finally {
+                            writer.interrupt()
+                            writer.join(1000)
                         }
                     }
                 } catch (e: Throwable) {
                     println("${ZJS.MOD_NAME} console connection lost: $e")
-                } finally {
-                    synchronized(lock) { socketOut = null }
                 }
             }
+        }
+    }
+
+    private fun writeMessages(out: PrintWriter) {
+        try {
+            while (!out.checkError()) {
+                val message = lock.withLock {
+                    while (pendingMessages.isEmpty()) messageAdded.await()
+                    pendingMessages.removeFirst()
+                }
+                out.println(Json.encodeToString(message))
+            }
+        } catch (_: InterruptedException) {
         }
     }
 
@@ -161,10 +177,8 @@ object ConsoleHostProcess : Initializer {
     fun show() = trySendMessage(OpenMessage)
 
     fun close() {
-        val proc = synchronized(lock) {
-            socketOut?.println(Json.encodeToString<H2CMessage>(TerminateMessage))
-            process
-        } ?: return
+        trySendMessage(TerminateMessage)
+        val proc = lock.withLock { process } ?: return
 
         try {
             if (!proc.waitFor(1, TimeUnit.SECONDS)) {
@@ -177,13 +191,10 @@ object ConsoleHostProcess : Initializer {
     }
 
     private fun trySendMessage(message: H2CMessage) {
-        synchronized(lock) {
-            val out = socketOut
-            if (out != null) {
-                out.println(Json.encodeToString(message))
-            } else {
-                pendingMessages.add(message)
-            }
+        lock.withLock {
+            if (pendingMessages.size >= MAX_PENDING_MESSAGES) pendingMessages.removeFirst()
+            pendingMessages.addLast(message)
+            messageAdded.signal()
         }
     }
 }

@@ -85,7 +85,7 @@ internal object Utils {
                 visit("stringValue", constant.stringValue)
             }
             if (constant.classValue != null) {
-                val name = Mappings.getMappedClassName(constant.classValue)
+                val name = Mappings.getMappedClassName(constant.classValue) ?: Mappings.mapClassName(constant.classValue)
                 visit("classValue", Type.getObjectType(name))
             }
             if (constant.ordinal != null) {
@@ -95,7 +95,12 @@ internal object Utils {
                 visit("slice", constant.slice)
             }
             if (constant.expandZeroConditions != null) {
-                visit("expandZeroConditions", constant.expandZeroConditions)
+                visit(
+                    "expandZeroConditions",
+                    constant.expandZeroConditions.map {
+                        arrayOf(SPConstant.Condition::class.java.descriptorString(), it.name)
+                    },
+                )
             }
             if (constant.log != null) {
                 visit("log", constant.log)
@@ -109,7 +114,7 @@ internal object Utils {
         val accessWidener = FabricLoaderImpl.INSTANCE.classTweaker.visitAccessWidener(mappedClass.name)!!
 
         accessWidener.visitField(
-            mappedClass.name,
+            field.name,
             field.type,
             AccessWidenerVisitor.AccessType.ACCESSIBLE,
             false,
@@ -117,7 +122,7 @@ internal object Utils {
 
         if (isMutable) {
             accessWidener.visitField(
-                mappedClass.name,
+                field.name,
                 field.type,
                 AccessWidenerVisitor.AccessType.MUTABLE,
                 false,
@@ -135,7 +140,7 @@ internal object Utils {
         val accessWidener = FabricLoaderImpl.INSTANCE.classTweaker.visitAccessWidener(mappedClass.name)!!
 
         accessWidener.visitMethod(
-            mappedClass.name,
+            mappedMethod.name,
             mappedMethod.toDescriptor(),
             AccessWidenerVisitor.AccessType.ACCESSIBLE,
             false,
@@ -143,7 +148,7 @@ internal object Utils {
 
         if (isMutable) {
             accessWidener.visitMethod(
-                mappedClass.name,
+                mappedMethod.name,
                 mappedMethod.toDescriptor(),
                 AccessWidenerVisitor.AccessType.MUTABLE,
                 false,
@@ -158,8 +163,7 @@ internal object Utils {
         val parameters = descriptor.parameters
 
         val classInfo = ClassInfo.forName(mappedClass.name)
-            ?: ClassInfo.forName(mappedClass.name)
-            ?: ClassInfo.forName(mappedClass.name)
+            ?: error("Unable to load class ${mappedClass.name}")
 
         val mappedMethods = mappedClass.findMethods(descriptor.name, classInfo)
             ?: error("Cannot find method ${descriptor.name} in class ${mappedClass.name}")

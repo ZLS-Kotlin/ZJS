@@ -3,14 +3,20 @@ package com.zephy.zjs.api.triggers
 import com.zephy.zjs.ZJS
 import com.zephy.zjs.internal.engine.JSLoader
 import com.zephy.zjs.internal.engine.JSStackTraces
+import com.zephy.zjs.internal.engine.module.ModuleOwnership
+import java.util.concurrent.atomic.AtomicLong
 
 abstract class Trigger protected constructor(
     var method: Any,
     var type: ITriggerType,
 ) : Comparable<Trigger> {
     private var priority: Priority = Priority.NORMAL
+    private val creationIndex = nextCreationIndex.getAndIncrement()
 
     internal val registeredAt: String? = JSStackTraces.currentLocation()
+
+    private val firstOwner = ModuleOwnership.ownerFor(method)
+    internal val owner get() = firstOwner?.latest
 
     var isRegistered = false
         private set
@@ -28,10 +34,9 @@ abstract class Trigger protected constructor(
      * @return the trigger for method chaining
      */
     fun setPriority(priority: Priority) = apply {
-        this.priority = priority
-
         // Re-register so the position in the ConcurrentSkipListSet gets updated
         unregister()
+        this.priority = priority
         register()
     }
 
@@ -62,7 +67,7 @@ abstract class Trigger protected constructor(
     }
 
     protected fun callMethod(args: Array<out Any?>) {
-        if (ZJS.isLoaded) {
+        if (ZJS.isLoaded && owner?.isLive != false) {
             JSLoader.trigger(this, method, args)
         }
     }
@@ -75,9 +80,9 @@ abstract class Trigger protected constructor(
         describeForError() + (registeredAt?.let { " (registered at $it)" } ?: "")
 
     override fun compareTo(other: Trigger): Int {
-        val ordCmp = priority.ordinal - other.priority.ordinal
+        val ordCmp = priority.compareTo(other.priority)
         return if (ordCmp == 0) {
-            hashCode() - other.hashCode()
+            creationIndex.compareTo(other.creationIndex)
         } else {
             ordCmp
         }
@@ -91,5 +96,9 @@ abstract class Trigger protected constructor(
         LOW,
         LOWEST,
 		;
+    }
+
+    private companion object {
+        private val nextCreationIndex = AtomicLong()
     }
 }

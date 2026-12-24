@@ -1,6 +1,5 @@
 package com.zephy.zjs.internal.utils
 
-//#if MC>=26.1
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.TextColor
 
@@ -14,4 +13,3 @@ object TextColorUtils {
 
     fun toChatFormatting(color: TextColor): ChatFormatting? = colorToFormatting[color]
 }
-//#endif

@@ -10,6 +10,7 @@ import net.minecraft.nbt.IntTag
 import net.minecraft.nbt.IntArrayTag
 import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.LongTag
+import net.minecraft.nbt.LongArrayTag
 import net.minecraft.nbt.ShortTag
 import net.minecraft.nbt.StringTag
 import net.minecraft.nbt.Tag
@@ -39,7 +40,7 @@ open class NBTBase(override val mcValue: Tag) : ZWrapper<Tag> {
 
     fun hasTags() = !hasNoTags()
 
-    override fun equals(other: Any?) = mcValue == other
+    override fun equals(other: Any?) = mcValue == if (other is NBTBase) other.mcValue else other
 
     override fun hashCode() = mcValue.hashCode()
 
@@ -55,7 +56,7 @@ open class NBTBase(override val mcValue: Tag) : ZWrapper<Tag> {
 
         fun Tag.toObject(): Any? {
             return when (this) {
-                is StringTag -> asString()
+                is StringTag -> value()
                 is ByteTag -> byteValue()
                 is ShortTag -> shortValue()
                 is IntTag -> intValue()
@@ -66,6 +67,7 @@ open class NBTBase(override val mcValue: Tag) : ZWrapper<Tag> {
                 is ListTag -> toObject()
                 is ByteArrayTag -> NativeArray(asByteArray.toTypedArray()).expose()
                 is IntArrayTag -> NativeArray(asIntArray.toTypedArray()).expose()
+                is LongArrayTag -> NativeArray(asLongArray.toTypedArray()).expose()
                 else -> error("Unknown tag type $javaClass")
             }
         }

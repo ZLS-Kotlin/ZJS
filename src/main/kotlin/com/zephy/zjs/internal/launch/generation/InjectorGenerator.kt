@@ -150,18 +150,21 @@ internal abstract class InjectorGenerator(protected val ctx: GenerationContext, 
         }
     }
 
-    private fun MethodAssembly.generateUnboxIfNecessary(descriptor: Descriptor) {
+    protected fun MethodAssembly.generateUnboxIfNecessary(descriptor: Descriptor) {
         when (descriptor) {
             Descriptor.Primitive.VOID -> { }
             Descriptor.Primitive.BOOLEAN -> {
                 checkcast(java.lang.Boolean::class)
                 invokevirtual(java.lang.Boolean::class, "booleanValue", boolean)
             }
+            Descriptor.Primitive.CHAR -> {
+                checkcast(Character::class)
+                invokevirtual(Character::class, "charValue", char)
+            }
             is Descriptor.Primitive -> {
                 checkcast(java.lang.Number::class)
 
                 when (descriptor) {
-                    Descriptor.Primitive.CHAR -> invokevirtual(java.lang.Number::class, "charValue", char)
                     Descriptor.Primitive.BYTE -> invokevirtual(java.lang.Number::class, "byteValue", byte)
                     Descriptor.Primitive.SHORT -> invokevirtual(java.lang.Number::class, "shortValue", short)
                     Descriptor.Primitive.INT -> invokevirtual(java.lang.Number::class, "intValue", int)
@@ -207,6 +210,7 @@ internal abstract class InjectorGenerator(protected val ctx: GenerationContext, 
         val modifiedIndex = if (signature.isStatic) index else index + 1
         when (descriptor) {
             Descriptor.Primitive.BOOLEAN,
+            Descriptor.Primitive.CHAR,
             Descriptor.Primitive.BYTE,
             Descriptor.Primitive.SHORT,
             Descriptor.Primitive.INT -> ::iload

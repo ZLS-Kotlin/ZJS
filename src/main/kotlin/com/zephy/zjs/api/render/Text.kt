@@ -180,7 +180,7 @@ class Text {
         drawContext.pose().pushMatrix()
         drawContext.pose().scale(scale, scale)
 
-        var longestLine = lines.maxOf { RenderUtils.getStringWidth(it) * scale }
+        var longestLine = lines.maxOfOrNull { RenderUtils.getStringWidth(it) * scale } ?: 0f
         if (maxWidth != 0) {
             longestLine = longestLine.coerceAtMost(maxWidth.toFloat())
         }
@@ -237,10 +237,11 @@ class Text {
                         .splitter
                         .splitLines(line, maxWidth, Style.EMPTY)
                         //#if MC<26.4
-                        //$$.map { it.string },
+                        //$$.map { it.string }
                         //#else
-                        .map { it.getString(Int.MAX_VALUE) },
+                        .map { it.getString(Int.MAX_VALUE) }
                         //#endif
+                        .ifEmpty { listOf("") },
                 )
             } else {
                 lines.add(line)

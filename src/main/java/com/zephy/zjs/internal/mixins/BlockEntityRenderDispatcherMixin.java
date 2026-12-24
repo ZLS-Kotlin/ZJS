@@ -1,5 +1,8 @@
 package com.zephy.zjs.internal.mixins;
 
+import com.google.common.collect.MapMaker;
+import com.zephy.zjs.api.triggers.TriggerType;
+import com.zephy.zjs.internal.engine.JSLoader;
 import com.zephy.zjs.internal.engine.ZEvents;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -17,13 +20,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.IdentityHashMap;
 import java.util.Map;
 
 @Mixin(BlockEntityRenderDispatcher.class)
 public abstract class BlockEntityRenderDispatcherMixin {
     @Unique
-    private final Map<BlockEntityRenderState, Object[]> zjs$stateToEntityData = new IdentityHashMap<>();
+    private final Map<BlockEntityRenderState, Object[]> zjs$stateToEntityData = new MapMaker().weakKeys().makeMap();
 
     @Inject(
         method = "tryExtractRenderState",
@@ -38,14 +40,13 @@ public abstract class BlockEntityRenderDispatcherMixin {
         E blockEntity,
         float partialTicks,
         ModelFeatureRenderer.CrumblingOverlay breakProgress,
-        //#if MC>=26.2
         boolean isGloballyRendered,
-        //#endif
         CallbackInfoReturnable<S> cir,
         BlockEntityRenderer<E, S> renderer,
         net.minecraft.world.phys.Vec3 cameraPosition,
         S state
     ) {
+        if (!JSLoader.hasTriggers(TriggerType.RENDER_BLOCK_ENTITY)) return;
         zjs$stateToEntityData.put(state, new Object[]{ blockEntity, partialTicks });
     }
 
@@ -66,6 +67,8 @@ public abstract class BlockEntityRenderDispatcherMixin {
         CallbackInfo ci,
         BlockEntityRenderer<?, S> renderer
     ) {
+        if (zjs$stateToEntityData.isEmpty()) return;
+
         Object[] data = zjs$stateToEntityData.remove(renderState);
         if (data != null) {
             BlockEntity entity = (BlockEntity) data[0];

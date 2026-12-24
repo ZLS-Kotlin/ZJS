@@ -28,23 +28,23 @@ class NBTTagList(override val mcValue: ListTag) : NBTBase(mcValue) {
 
     fun removeTag(index: Int) = fromMC(mcValue.removeAt(index))
 
-    fun getShortAt(index: Int) = mcValue.getShort(index)
+    fun getShortAt(index: Int) = mcValue.getShortOr(index, 0)
 
-    fun getIntAt(index: Int) = mcValue.getInt(index)
+    fun getIntAt(index: Int) = mcValue.getIntOr(index, 0)
 
-    fun getFloatAt(index: Int) = mcValue.getFloat(index)
+    fun getFloatAt(index: Int) = mcValue.getFloatOr(index, 0f)
 
-    fun getDoubleAt(index: Int) = mcValue.getDouble(index)
+    fun getDoubleAt(index: Int) = mcValue.getDoubleOr(index, 0.0)
 
-    fun getStringTagAt(index: Int): String = mcValue.getString(index).get()
+    fun getStringTagAt(index: Int): String = mcValue.getStringOr(index, "")
 
-    fun getListAt(index: Int) = NBTTagList(mcValue.getList(index).get())
+    fun getListAt(index: Int) = NBTTagList(mcValue.getListOrEmpty(index))
 
-    fun getCompoundTagAt(index: Int) = NBTTagCompound(mcValue.getCompound(index).get())
+    fun getCompoundTagAt(index: Int) = NBTTagCompound(mcValue.getCompoundOrEmpty(index))
 
-    fun getIntArrayAt(index: Int): IntArray = mcValue.getIntArray(index).get()
+    fun getIntArrayAt(index: Int): IntArray = mcValue.getIntArray(index).orElseGet { IntArray(0) }
 
-    fun getLongArrayAt(index: Int): LongArray = mcValue.getLongArray(index).get()
+    fun getLongArrayAt(index: Int): LongArray = mcValue.getLongArray(index).orElseGet { LongArray(0) }
 
     operator fun get(index: Int): Tag = mcValue[index]
 

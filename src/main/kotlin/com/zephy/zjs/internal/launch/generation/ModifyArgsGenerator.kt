@@ -38,9 +38,12 @@ internal class ModifyArgsGenerator(
         node.visitAnnotation(SPModifyArgs::class.descriptorString(), true).apply {
             visit("method", listOf(signature.targetMethod.toFullDescriptor()))
             if (modifyArgs.slice != null) {
-                visit("slice", modifyArgs.slice)
+                visit("slice", Utils.createSliceAnnotation(modifyArgs.slice))
             }
             visit("at", Utils.createAtAnnotation(modifyArgs.at))
+            if (modifyArgs.require != null) {
+                visit("require", modifyArgs.require)
+            }
             if (modifyArgs.expect != null) {
                 visit("expect", modifyArgs.expect)
             }
@@ -50,6 +53,7 @@ internal class ModifyArgsGenerator(
             if (modifyArgs.constraints != null) {
                 visit("constraints", modifyArgs.constraints)
             }
+            visitEnd()
         }
     }
 

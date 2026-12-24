@@ -32,7 +32,6 @@ import org.zephy.zrenderlib.UMatrixStack
 object ClientListener : Initializer {
     private var ticksPassed: Int = 0
     val chatHistory = mutableListOf<TextComponent>()
-    val actionBarHistory = mutableListOf<TextComponent>()
     private lateinit var packetContext: Context
 
     override fun init() {
@@ -43,7 +42,7 @@ object ClientListener : Initializer {
             handleChatMessage(message)
         }
         ClientReceiveMessageEvents.ALLOW_GAME.register { message, overlay ->
-            handleChatMessage(message)
+            overlay || handleChatMessage(message)
         }
 
         ClientTickEvents.START_CLIENT_TICK.register {
@@ -71,9 +70,9 @@ object ClientListener : Initializer {
             if (Client.currentGui.get() != null) return@attachElementAfter
 
             //#if MC<26.4
-            //$$val partialTicks = tickCounter.gameTimeDeltaTicks
+            //$$val partialTicks = tickCounter.getGameTimeDeltaPartialTick(false)
             //#else
-            val partialTicks = drawContext.deltaTracker().gameTimeDeltaTicks
+            val partialTicks = drawContext.deltaTracker().getGameTimeDeltaPartialTick(false)
             //#endif
             RenderUtils.withMatrix(UMatrixStack(drawContext.pose()).toMC(), partialTicks) {
                 TriggerType.RENDER_SCREEN_OVERLAY.triggerAll(drawContext, partialTicks)
@@ -95,9 +94,9 @@ object ClientListener : Initializer {
             if (Client.currentGui.get() != null) return@attachElementAfter
 
             //#if MC<26.4
-            //$$val partialTicks = tickCounter.gameTimeDeltaTicks
+            //$$val partialTicks = tickCounter.getGameTimeDeltaPartialTick(false)
             //#else
-            val partialTicks = drawContext.deltaTracker().gameTimeDeltaTicks
+            val partialTicks = drawContext.deltaTracker().getGameTimeDeltaPartialTick(false)
             //#endif
             RenderUtils.withMatrix(UMatrixStack(drawContext.pose()).toMC(), partialTicks) {
                 TriggerType.RENDER_HIDEABLE_SCREEN_OVERLAY.triggerAll(drawContext, partialTicks)

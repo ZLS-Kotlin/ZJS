@@ -1,25 +1,18 @@
 package com.zephy.zjs.api.inventory
 
 import com.zephy.zjs.api.ZWrapper
-import com.zephy.zjs.api.client.Client
 import com.zephy.zjs.api.client.ZPlayer
 import org.zephy.zcore.ItemUtils
 import org.zephy.zcore.TextComponent
-import com.zephy.zjs.api.world.World
 import com.zephy.zjs.internal.Skippable
 import com.zephy.zjs.internal.TooltipOverridable
 import com.zephy.zjs.internal.utils.asMixin
-import net.minecraft.client.renderer.texture.OverlayTexture
-import net.minecraft.client.renderer.item.ItemStackRenderState
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.enchantment.EnchantmentHelper
 import net.minecraft.world.item.Item.TooltipContext
-import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.TooltipFlag
-import net.minecraft.ReportedException
-import net.minecraft.CrashReport
-import net.minecraft.client.renderer.SubmitNodeStorage
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.zephy.zrenderlib.RenderUtils
 import kotlin.jvm.optionals.getOrNull
 
@@ -59,18 +52,18 @@ class ZItem(override val mcValue: ItemStack) : ZWrapper<ItemStack> {
     @JvmOverloads
     fun getLore(advanced: Boolean = false): MutableList<TextComponent> {
         mcValue.asMixin<Skippable>().zjs_setShouldSkip(true)
-        val tooltip = mcValue
-            .getTooltipLines(
-                TooltipContext.EMPTY,
-                ZPlayer.toMC(),
-                if (advanced) TooltipFlag.ADVANCED else TooltipFlag.NORMAL,
-            ).mapTo(mutableListOf()) {
-                TextComponent(it)
-            }
-
-        mcValue.asMixin<Skippable>().zjs_setShouldSkip(false)
-
-        return tooltip
+        try {
+            return mcValue
+                .getTooltipLines(
+                    TooltipContext.EMPTY,
+                    ZPlayer.toMC(),
+                    if (advanced) TooltipFlag.ADVANCED else TooltipFlag.NORMAL,
+                ).mapTo(mutableListOf()) {
+                    TextComponent(it)
+                }
+        } finally {
+            mcValue.asMixin<Skippable>().zjs_setShouldSkip(false)
+        }
     }
 
     fun setLore(lore: List<TextComponent>) {
@@ -88,73 +81,25 @@ class ZItem(override val mcValue: ItemStack) : ZWrapper<ItemStack> {
     fun getComponents() = mcValue.components
 
     /**
-     * Renders the item icon to the client's overlay, with customizable overlay information.
+     * Renders the item icon to the client's overlay.
      *
+     * @param drawContext the draw context of the current render trigger
      * @param x the x location
      * @param y the y location
      * @param scale the scale
-     * @param z the z level to draw the item at
      */
     @JvmOverloads
-    fun draw(x: Float = 0f, y: Float = 0f, scale: Float = 1f, z: Float = 200f) {
-        val itemRenderState = ItemStackRenderState()
-
-        RenderUtils
-            .pushMatrix()
-            .scale(scale, scale, 1f)
-            .translate(x / scale, y / scale, z)
-
-        // The item draw method moved to DrawContext in 1.20, which we don't have access
-        // to here, so its drawItem method has been copy-pasted here instead
-        if (mcValue.isEmpty) return
-
-        Client.getMinecraft().itemModelResolver.updateForTopItem(itemRenderState, mcValue, ItemDisplayContext.GUI, World.toMC(), null, 0)
-        RenderUtils
-            .pushMatrix()
-            .translate(x + 8, y + 8, 150 + z)
+    fun draw(drawContext: GuiGraphicsExtractor, x: Float = 0f, y: Float = 0f, scale: Float = 1f) {
+        val matrix = RenderUtils.guiMatrix(drawContext)
+        val pose = drawContext.pose()
+        pose.pushMatrix()
         try {
-            val orderedRender = SubmitNodeStorage()
-            //#if MC<26.2
-            //$$val vertexConsumers = Client.getMinecraft().renderBuffers().bufferSource()
-            //#else
-            val vertexConsumers = Client.getMinecraft().gameRenderer.renderBuffers().stagedVertexBuffer()
-            //#endif
-            RenderUtils.scale(16.0f, -16.0f, 16.0f)
-            if (!itemRenderState.usesBlockLight()) {
-                //#if MC<26.2
-                //$$vertexConsumers.endBatch()
-                //#else
-                vertexConsumers.endFrame()
-                //#endif
-            }
-
-            itemRenderState.submit(
-                RenderUtils.matrixStack.toMC(),
-                orderedRender,
-                15728880,
-                OverlayTexture.NO_OVERLAY,
-                0,
-            )
-
-            RenderUtils.disableDepth()
-            //#if MC<26.2
-            //$$vertexConsumers.endBatch()
-            //#else
-            vertexConsumers.endFrame()
-            //#endif
-            RenderUtils.enableDepth()
-        } catch (e: Throwable) {
-            val crashReport = CrashReport.forThrowable(e, "Rendering item")
-            val crashReportSection = crashReport.addCategory("Item being rendered")
-            crashReportSection.setDetail("Item Type") { mcValue.item.toString() }
-            crashReportSection.setDetail("Item Damage") { mcValue.damageValue.toString() }
-            crashReportSection.setDetail("Item Components") { mcValue.components.toString() }
-            crashReportSection.setDetail("Item Foil") { mcValue.hasFoil().toString() }
-            throw ReportedException(crashReport)
+            pose.set(matrix)
+            pose.translate(x, y)
+            pose.scale(scale, scale)
+            drawContext.item(mcValue, 0, 0)
         } finally {
-            RenderUtils
-                .popMatrix()
-                .popMatrix()
+            pose.popMatrix()
         }
     }
 

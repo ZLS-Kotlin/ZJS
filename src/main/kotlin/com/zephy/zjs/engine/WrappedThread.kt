@@ -1,15 +1,18 @@
 package com.zephy.zjs.engine
 
 import com.zephy.zjs.internal.engine.JSContextFactory
+import com.zephy.zjs.internal.engine.module.ModuleOwnership
 import org.mozilla.javascript.Context
 
 @Suppress("unused")
 class WrappedThread(private val task: Runnable) {
+    private val owner = ModuleOwnership.current()
+
     fun start() {
         val thread = Thread {
             try {
                 JSContextFactory.enterContext()
-                task.run()
+                ModuleOwnership.runAs(owner) { task.run() }
             } catch (e: Throwable) {
                 e.printTraceToConsole()
             } finally {

@@ -12,6 +12,7 @@
 
     const JSLoader = Java.type('com.zephy.zjs.internal.engine.JSLoader').INSTANCE;
     global.Console = Java.type('com.zephy.zjs.engine.Console').INSTANCE;
+    const LogType = Java.type('com.zephy.zjs.engine.LogType');
 
     const Condition = Java.type('org.spongepowered.asm.mixin.injection.Constant').Condition;
     const MixinObj = Java.type('com.zephy.zjs.internal.launch.Mixin');
@@ -60,10 +61,10 @@
         return str;
     }
 
-    global.J = function(strings, exprs) {
+    global.J = function(strings, ...exprs) {
         // Transform 'a.b.c' into 'La/b/c;';
         let s = strings[0];
-        for (let i = 0; exprs && i < exprs.length; i++) {
+        for (let i = 0; i < exprs.length; i++) {
             s += exprs[i];
             s += strings[i + 1];
         }
@@ -197,7 +198,9 @@
             const classValue = obj.classValue;
             const ordinal = obj.ordinal;
             const slice = obj.slice;
-            const expandZeroConditions = obj.expandZeroConditions;
+            let expandZeroConditions = obj.expandZeroConditions;
+            if (expandZeroConditions instanceof Condition)
+                expandZeroConditions = [expandZeroConditions];
             const log = obj.log;
 
             assertType(nullValue, 'boolean', 'Constant.nullValue');
@@ -209,7 +212,7 @@
             assertType(classValue, 'string', 'Constant.classValue');
             assertType(ordinal, 'number', 'Constant.ordinal');
             assertType(slice, 'string', 'Constant.slice');
-            assertType(expandZeroConditions, 'boolean', 'Constant.expandZeroConditions');
+            assertArrayType(expandZeroConditions, Condition, 'Constant.expandZeroConditions');
             assertType(log, 'boolean', 'Constant.log');
 
             this.constantObj = new ConstantObj(
@@ -567,6 +570,7 @@
             assertType(method, 'string', 'ModifyReceiver.method');
             assertType(at, At, 'ModifyReceiver.at');
             assertArrayType(slices, Slice, 'ModifyReceiver.slice');
+            assertArrayType(locals, Local, 'ModifyReceiver.locals');
             assertType(require, 'number', 'ModifyReceiver.require');
             assertType(expect, 'number', 'ModifyReceiver.expect');
             assertType(allow, 'number', 'ModifyReceiver.allow');
@@ -600,6 +604,7 @@
             assertType(method, 'string', 'ModifyReturnValue.method');
             assertType(at, At, 'ModifyReturnValue.at');
             assertArrayType(slices, Slice, 'ModifyReturnValue.slice');
+            assertArrayType(locals, Local, 'ModifyReturnValue.locals');
             assertType(require, 'number', 'ModifyReturnValue.require');
             assertType(expect, 'number', 'ModifyReturnValue.expect');
             assertType(allow, 'number', 'ModifyReturnValue.allow');
@@ -934,11 +939,10 @@
 
         /**
          * Clears the console.
-         * Works by invoking `cmd /c cls` on Windows and `clear` on other OSes.
          */
         console.clear = function clear() {
             try {
-                Console.clearConsole();
+                Console.clear();
             } catch (_) {
                 // Pass
             }
@@ -1018,7 +1022,7 @@
 
 
         console.groupCollapsed = function groupCollapsed(...args) {
-            console.group([]);
+            console.group(...args);
         };
 
 

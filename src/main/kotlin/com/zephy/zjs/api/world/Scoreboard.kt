@@ -14,7 +14,7 @@ import net.minecraft.world.scores.PlayerTeam
 
 object Scoreboard {
     private var needsUpdate = true
-    private var scoreboardNames = mutableListOf<Score>()
+    private var scoreboardNames = listOf<Score>()
     private var scoreboardTitle = TextComponent("")
 
     @JvmStatic
@@ -81,10 +81,13 @@ object Scoreboard {
     }
 
     private fun updateNames() {
-        scoreboardNames.clear()
-
-        val scoreboard = toMC() ?: return
-        val objective = getSidebar() ?: return
+        val scoreboard = toMC()
+        val objective = getSidebar()
+        if (scoreboard == null || objective == null) {
+            scoreboardTitle = TextComponent("")
+            scoreboardNames = emptyList()
+            return
+        }
 
         scoreboardTitle = TextComponent(objective.displayName)
 
@@ -98,7 +101,7 @@ object Scoreboard {
             it.getScore()
         }.reversed().thenBy {
             it.getName().formattedText.lowercase()
-        }).toMutableList()
+        })
     }
 
     internal fun resetCache() {

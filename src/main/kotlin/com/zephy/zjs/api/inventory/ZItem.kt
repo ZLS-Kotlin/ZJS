@@ -1,6 +1,7 @@
 package com.zephy.zjs.api.inventory
 
 import com.zephy.zjs.api.ZWrapper
+import com.zephy.zjs.api.client.Client
 import com.zephy.zjs.api.client.ZPlayer
 import org.zephy.zcore.ItemUtils
 import org.zephy.zcore.TextComponent
@@ -8,11 +9,14 @@ import com.zephy.zjs.internal.Skippable
 import com.zephy.zjs.internal.TooltipOverridable
 import com.zephy.zjs.internal.utils.asMixin
 import net.minecraft.core.component.DataComponents
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.NbtOps
 import net.minecraft.world.item.enchantment.EnchantmentHelper
 import net.minecraft.world.item.Item.TooltipContext
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.TooltipFlag
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import org.zephy.zrenderlib.ItemTooltip
 import org.zephy.zrenderlib.RenderUtils
 import kotlin.jvm.optionals.getOrNull
 
@@ -103,6 +107,12 @@ class ZItem(override val mcValue: ItemStack) : ZWrapper<ItemStack> {
         }
     }
 
+    fun getTooltip(): ItemTooltip = ItemTooltip(mcValue)
+
+    fun showTooltip(drawContext: GuiGraphicsExtractor, x: Int, y: Int) {
+        drawContext.setTooltipForNextFrame(Client.getMinecraft().font, mcValue, x, y)
+    }
+
     override fun toString(): String = "Item{name=${getName()}, type=${type.getRegistryName()}, size=${getStackSize()}}"
 
     companion object {
@@ -110,6 +120,13 @@ class ZItem(override val mcValue: ItemStack) : ZWrapper<ItemStack> {
         fun fromMC(mcValue: ItemStack): ZItem? {
             return if (mcValue.isEmpty) null
             else ZItem(mcValue)
+        }
+
+        @JvmStatic
+        fun fromNBT(nbt: CompoundTag): ZItem? {
+            val registries = Client.getMinecraft().level?.registryAccess() ?: return null
+            val ops = registries.createSerializationContext(NbtOps.INSTANCE)
+            return ItemStack.CODEC.parse(ops, nbt).result().getOrNull()?.let(::fromMC)
         }
 
         @JvmStatic

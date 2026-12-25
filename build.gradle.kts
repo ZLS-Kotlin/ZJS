@@ -93,6 +93,16 @@ afterEvaluate {
             }
         }
         into(outputDir)
+        val modsDir = providers.gradleProperty("modsDir.${project.platform.mcVersion}").orNull
+        if (modsDir != null) {
+            val jars = source
+            doLast {
+                project.copy {
+                    from(jars)
+                    into(modsDir)
+                }
+            }
+        }
     }
 
     tasks.named("build") {

@@ -102,7 +102,7 @@ object World {
     }
 
     @JvmStatic
-    fun getAllBlockEntities(): List<ZBlockEntity> {
+    fun getLoadedChunks(): List<ZChunk> {
         val chunks = toMC()
             ?.asMixin<ClientLevelAccessor>()
             ?.chunkSource
@@ -111,14 +111,11 @@ object World {
             ?.asMixin<ClientChunkMapAccessor>()
             ?.chunks ?: return emptyList()
 
-        val blockEntities = mutableListOf<ZBlockEntity>()
-
-        for (i in 0 until chunks.length()) {
-            blockEntities += ZChunk(chunks.getPlain(i) ?: continue).getAllBlockEntities()
-        }
-
-        return blockEntities
+        return (0 until chunks.length()).mapNotNull { chunks.getPlain(it)?.let(::ZChunk) }
     }
+
+    @JvmStatic
+    fun getAllBlockEntities(): List<ZBlockEntity> = getLoadedChunks().flatMap(ZChunk::getAllBlockEntities)
 
     @JvmStatic
     fun getAllSigns(): List<ZSign> = getAllBlockEntities().mapNotNull {

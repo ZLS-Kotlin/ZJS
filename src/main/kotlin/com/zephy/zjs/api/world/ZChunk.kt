@@ -7,6 +7,7 @@ import com.zephy.zjs.internal.mixins.ChunkAccessAccessor
 import com.zephy.zjs.internal.utils.asMixin
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.chunk.ChunkAccess
+import net.minecraft.world.level.levelgen.Heightmap
 import net.minecraft.world.phys.AABB
 
 // TODO: Add more methods here?
@@ -34,6 +35,22 @@ class ZChunk(override val mcValue: ChunkAccess) : ZWrapper<ChunkAccess> {
      * @return the minimum z coordinate
      */
     fun getMinBlockZ() = getZ() * 16
+
+    /**
+     * Gets the lowest y coordinate a block can have in the chunk
+     *
+     * @return the minimum y coordinate
+     */
+    fun getMinY() = mcValue.minY
+
+    /**
+     * Gets the y coordinate of the highest block that isn't air in a column of the chunk
+     *
+     * @param x the x coordinate, either a world coordinate or 0-15
+     * @param z the z coordinate, either a world coordinate or 0-15
+     * @return the y coordinate, lower than [getMinY] if the column is empty
+     */
+    fun getHeight(x: Int, z: Int): Int = mcValue.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)
 
     /**
      * Gets every entity in this chunk

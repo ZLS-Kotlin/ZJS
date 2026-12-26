@@ -25,6 +25,8 @@ import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import kotlin.math.roundToInt
+import java.security.PrivateKey
+import java.security.PublicKey
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.Packet
 import org.zephy.zkeys.ZKeys
@@ -171,6 +173,22 @@ object Client {
     fun joinServerSession(serverId: String) {
         val user = getMinecraft().user
         getMinecraft().services().sessionService().joinServer(user.profileId, user.accessToken, serverId)
+    }
+
+    @JvmStatic
+    fun getProfileKeyPair(): ProfileKeyPairWrapper? {
+        val mc = getMinecraft()
+        val profileId = mc.user.profileId ?: return null
+        val keyPair = mc.profileKeyPairManager.prepareKeyPair().join().orElse(null) ?: return null
+        val publicKeyData = keyPair.publicKey().data()
+        return ProfileKeyPairWrapper(
+            uuid = profileId.toString(),
+            publicKey = publicKeyData.key(),
+            publicKeySignature = publicKeyData.keySignature(),
+            expiresAt = publicKeyData.expiresAt().toEpochMilli(),
+            expired = publicKeyData.hasExpired(),
+            privateKey = keyPair.privateKey(),
+        )
     }
 
     @JvmStatic
@@ -383,4 +401,13 @@ object Client {
         fun getY(): Double = getMinecraft().gameRenderer.mainCamera().position().y
         fun getZ(): Double = getMinecraft().gameRenderer.mainCamera().position().z
     }
+
+    class ProfileKeyPairWrapper(
+        @JvmField val uuid: String,
+        @JvmField val publicKey: PublicKey,
+        @JvmField val publicKeySignature: ByteArray,
+        @JvmField val expiresAt: Long,
+        @JvmField val expired: Boolean,
+        @JvmField val privateKey: PrivateKey,
+    )
 }

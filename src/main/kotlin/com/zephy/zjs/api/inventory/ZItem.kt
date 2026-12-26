@@ -11,6 +11,7 @@ import com.zephy.zjs.internal.utils.asMixin
 import net.minecraft.core.component.DataComponents
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
+import net.minecraft.nbt.TagParser
 import net.minecraft.world.item.enchantment.EnchantmentHelper
 import net.minecraft.world.item.Item.TooltipContext
 import net.minecraft.world.item.ItemStack
@@ -107,6 +108,12 @@ class ZItem(override val mcValue: ItemStack) : ZWrapper<ItemStack> {
         }
     }
 
+    fun toNBTString(): String? {
+        val registries = Client.getMinecraft().level?.registryAccess() ?: return null
+        val ops = registries.createSerializationContext(NbtOps.INSTANCE)
+        return ItemStack.CODEC.encodeStart(ops, mcValue).result().getOrNull()?.toString()
+    }
+
     fun getTooltip(): ItemTooltip = ItemTooltip(mcValue)
 
     fun showTooltip(drawContext: GuiGraphicsExtractor, x: Int, y: Int) {
@@ -128,6 +135,9 @@ class ZItem(override val mcValue: ItemStack) : ZWrapper<ItemStack> {
             val ops = registries.createSerializationContext(NbtOps.INSTANCE)
             return ItemStack.CODEC.parse(ops, nbt).result().getOrNull()?.let(::fromMC)
         }
+
+        @JvmStatic
+        fun fromNBTString(nbtString: String): ZItem? = fromNBT(TagParser.parseCompoundFully(nbtString))
 
         @JvmStatic
         fun getCountOf(mcValue: ItemStack): Int = mcValue.count

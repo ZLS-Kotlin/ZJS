@@ -7,7 +7,6 @@ import com.zephy.zjs.internal.mixins.ChunkAccessAccessor
 import com.zephy.zjs.internal.utils.asMixin
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.chunk.ChunkAccess
-import net.minecraft.world.level.levelgen.Heightmap
 import net.minecraft.world.phys.AABB
 
 // TODO: Add more methods here?
@@ -50,7 +49,17 @@ class ZChunk(override val mcValue: ChunkAccess) : ZWrapper<ChunkAccess> {
      * @param z the z coordinate, either a world coordinate or 0-15
      * @return the y coordinate, lower than [getMinY] if the column is empty
      */
-    fun getHeight(x: Int, z: Int): Int = mcValue.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)
+    fun getHeight(x: Int, z: Int): Int {
+        val sections = mcValue.sections
+        for (sectionIndex in sections.indices.reversed()) {
+            val section = sections[sectionIndex]
+            if (section.hasOnlyAir()) continue
+            for (y in 15 downTo 0) {
+                if (!section.getBlockState(x and 15, y, z and 15).isAir) return mcValue.minY + sectionIndex * 16 + y
+            }
+        }
+        return mcValue.minY - 1
+    }
 
     /**
      * Gets every entity in this chunk
